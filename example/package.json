@@ -21,9 +21,9 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.27.4",
+    "@babel/core": "^7.29.16",
     "@types/react": "^19.2.15",
-    "babel-preset-expo": "~57.0.0",
+    "babel-preset-expo": "~57.0.17",
     "typescript": "~6.0.3"
   }
 }

@@ -178,6 +178,8 @@ final class GoogleMapProviderAdapter: NSObject, MapProviderAdapter {
     }
   }
 
+  var clusterPressBehavior: ClusterPressBehavior?
+
   var mapPadding: EdgePadding? {
     didSet {
       // Padding changes the camera that a region fit produces, so drop the
@@ -263,24 +265,22 @@ final class GoogleMapProviderAdapter: NSObject, MapProviderAdapter {
     return Promise.resolved()
   }
 
-  func animateCamera(camera: Camera, duration: TimeInterval?) throws -> Promise<Void> {
-    let animationDuration = duration ?? Self.defaultAnimationDuration
-    let animated = animationDuration > 0
-    guard updateMapCamera(camera, animated: animated, duration: animationDuration), animated else {
+  func animateCamera(camera: Camera, duration: TimeInterval) throws -> Promise<Void> {
+    let animated = duration > 0
+    guard updateMapCamera(camera, animated: animated, duration: duration), animated else {
       return Promise.resolved()
     }
 
-    return trackCameraMove(duration: animationDuration)
+    return trackCameraMove(duration: duration)
   }
 
-  func animateToRegion(region: Region, duration: TimeInterval?) throws -> Promise<Void> {
-    let animationDuration = duration ?? Self.defaultAnimationDuration
-    let animated = animationDuration > 0
-    guard applyRegion(region, animated: animated, duration: animationDuration), animated else {
+  func animateToRegion(region: Region, duration: TimeInterval) throws -> Promise<Void> {
+    let animated = duration > 0
+    guard applyRegion(region, animated: animated, duration: duration), animated else {
       return Promise.resolved()
     }
 
-    return trackCameraMove(duration: animationDuration)
+    return trackCameraMove(duration: duration)
   }
 
   func getVisibleRegion() throws -> Promise<VisibleRegion> {
@@ -369,6 +369,7 @@ final class GoogleMapProviderAdapter: NSObject, MapProviderAdapter {
     applePoiFilter = nil
     googleMapId = nil
     clusteringEnabled = nil
+    clusterPressBehavior = nil
     mapPadding = nil
     markerEnteringAnimation = nil
     clusterEnteringAnimation = nil
@@ -507,6 +508,11 @@ final class GoogleMapProviderAdapter: NSObject, MapProviderAdapter {
   }
 
   private func animateToClusterRegion(_ region: MKCoordinateRegion) {
+    // Spelled out: a bare `.none` would compare against `nil`, the default.
+    guard clusterPressBehavior != ClusterPressBehavior.none else {
+      return
+    }
+
     let bounds = region.toRegion().toGMSCoordinateBounds()
     view.animate(with: GMSCameraUpdate.fit(bounds, withPadding: 72))
   }

@@ -47,10 +47,6 @@ class GoogleMapProviderAdapter(
   private val overlayController = MapOverlayController(context)
   private val locationSource = FusedLocationSource(context)
   private val unsupportedProps = UnsupportedPropWarnings(enabled = context.isDebuggable)
-  private var pendingMarkers: Array<MarkerDescriptor>? = null
-  private var pendingPolylines: Array<PolylineDescriptor>? = null
-  private var pendingPolygons: Array<PolygonDescriptor>? = null
-  private var pendingCircles: Array<CircleDescriptor>? = null
   private val density: Float = context.resources.displayMetrics.density
   private val deferredMap = DeferredGoogleMap()
   private val cameraAnimations = CameraAnimations()
@@ -266,6 +262,12 @@ class GoogleMapProviderAdapter(
       overlayController.markerEnteringAnimation = value
     }
 
+  override var clusterPressBehavior: ClusterPressBehavior?
+    get() = overlayController.clusterPressBehavior
+    set(value) {
+      overlayController.clusterPressBehavior = value
+    }
+
   private var _clusterEnteringAnimation: OverlayEnteringAnimationDescriptor? = null
   override var clusterEnteringAnimation: OverlayEnteringAnimationDescriptor?
     get() = _clusterEnteringAnimation
@@ -289,8 +291,6 @@ class GoogleMapProviderAdapter(
       if (googleMap != null) {
         updateOverlayViewportSize()
         overlayController.setMarkers(value)
-      } else {
-        pendingMarkers = value
       }
     }
 
@@ -301,8 +301,6 @@ class GoogleMapProviderAdapter(
       _polylines = value
       if (googleMap != null) {
         overlayController.updatePolylines(value)
-      } else {
-        pendingPolylines = value
       }
     }
 
@@ -313,8 +311,6 @@ class GoogleMapProviderAdapter(
       _polygons = value
       if (googleMap != null) {
         overlayController.updatePolygons(value)
-      } else {
-        pendingPolygons = value
       }
     }
 
@@ -325,8 +321,6 @@ class GoogleMapProviderAdapter(
       _circles = value
       if (googleMap != null) {
         overlayController.updateCircles(value)
-      } else {
-        pendingCircles = value
       }
     }
 
@@ -417,7 +411,7 @@ class GoogleMapProviderAdapter(
           view.height,
         ) ?: bounds
       val update = CameraUpdateFactory.newLatLngBounds(target, 0)
-      if (animated == true) {
+      if (animated ?: true) {
         map.animateCamera(update, cameraAnimations.callback(onEnd))
       } else {
         map.moveCamera(update)
@@ -576,14 +570,12 @@ class GoogleMapProviderAdapter(
       }
     }
 
-    overlayController.setMarkers(pendingMarkers ?: _markers)
-    overlayController.updatePolylines(pendingPolylines ?: _polylines)
-    overlayController.updatePolygons(pendingPolygons ?: _polygons)
-    overlayController.updateCircles(pendingCircles ?: _circles)
-    pendingMarkers = null
-    pendingPolylines = null
-    pendingPolygons = null
-    pendingCircles = null
+    // Overlay setters already stash values in _markers/_polylines/_polygons/_circles
+    // before the map exists, so a second pending* copy was always redundant.
+    overlayController.setMarkers(_markers)
+    overlayController.updatePolylines(_polylines)
+    overlayController.updatePolygons(_polygons)
+    overlayController.updateCircles(_circles)
 
     _region?.let { region ->
       if (_camera == null) {

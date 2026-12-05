@@ -4,7 +4,8 @@ import MapKit
 ///
 /// Runs entirely off descriptor data (no `MKMapView` projection), so it is safe
 /// to call from a background queue. Output is bounded by the number of grid
-/// cells that fit on screen, keeping per-frame MapKit work small and constant.
+/// cells around the screen (see ``ClusterGrid``), however far the dataset
+/// reaches, keeping per-frame MapKit work small and constant.
 ///
 /// Every coordinate must be placeable: the grid cell comes from `Int(_:)`, which
 /// traps on NaN and infinity. `MarkerRenderPipeline.setMarkers` drops those.
@@ -108,15 +109,6 @@ enum MarkerClusterEngine {
     return wrapped
   }
 
-  /// Snaps a cell size (degrees) to the nearest power of two so small zoom
-  /// changes keep the same absolute grid.
-  private static func quantize(_ value: Double) -> Double {
-    guard value > 0, value.isFinite else {
-      return 1
-    }
-    return pow(2, log2(value).rounded())
-  }
-
   /// Approximate badge radius (points) per count — mirrors the annotation views
   /// so the overlap test matches what is actually drawn.
   private static func badgeRadius(for count: Int) -> Double {
@@ -172,56 +164,95 @@ enum MarkerClusterEngine {
     }
   }
 
+  static func grid(
+    region: MKCoordinateRegion,
+    viewSize: CGSize,
+    cellPoints: Double = defaultCellPoints
+  ) -> ClusterGrid {
+    ClusterGrid(
+      centerLatitude: region.center.latitude,
+      centerLongitude: region.center.longitude,
+      latitudeDelta: region.span.latitudeDelta,
+      longitudeDelta: region.span.longitudeDelta,
+      viewWidth: Double(viewSize.width),
+      viewHeight: Double(viewSize.height),
+      cellPoints: cellPoints
+    )
+  }
+
+  /// One clustering refresh: queries `index` for the cells the grid keeps and
+  /// clusters what it returns.
+  static func viewportClusters(
+    index: MarkerSpatialIndex,
+    region: MKCoordinateRegion,
+    viewSize: CGSize,
+    cellPoints: Double = defaultCellPoints
+  ) -> [Element] {
+    let grid = grid(region: region, viewSize: viewSize, cellPoints: cellPoints)
+    let candidates: [MarkerDescriptor]
+    if let window = grid.window {
+      let kept = MKCoordinateRegion(
+        center: CLLocationCoordinate2D(
+          latitude: (window.south + window.north) / 2,
+          longitude: (window.west + window.east) / 2
+        ),
+        span: MKCoordinateSpan(
+          latitudeDelta: window.north - window.south,
+          longitudeDelta: window.east - window.west
+        )
+      )
+      candidates = index.candidates(in: kept, padding: 0)
+    } else {
+      candidates = index.candidates(in: region)
+    }
+    return clusters(candidates: candidates, region: region, viewSize: viewSize, grid: grid)
+  }
+
+  /// Buckets `candidates` into the cells of `grid`. Markers outside the cells
+  /// `grid` keeps are dropped, those that opt out of clustering included.
   static func clusters(
     candidates: [MarkerDescriptor],
     region: MKCoordinateRegion,
     viewSize: CGSize,
-    cellPoints: Double = defaultCellPoints
+    grid: ClusterGrid
   ) -> [Element] {
     guard !candidates.isEmpty else {
       return []
     }
 
-    var singles: [Element] = []
-    var clusterableCandidates: [MarkerDescriptor] = []
-    for descriptor in candidates {
-      if descriptor.clusterable == false {
-        singles.append(.single(descriptor))
-      } else {
-        clusterableCandidates.append(descriptor)
-      }
-    }
-
-    guard !clusterableCandidates.isEmpty else {
-      return singles
-    }
-
-    let clusterCellPoints = max(1, cellPoints)
-    let cols = max(1, Int(Double(viewSize.width) / clusterCellPoints))
-    let rows = max(1, Int(Double(viewSize.height) / clusterCellPoints))
     let wraps = wrapsLongitude(in: region)
     let referenceLon = region.center.longitude - region.span.longitudeDelta / 2
-    // Quantize cell size and anchor the grid to absolute (0,0) coordinates so
-    // cells stay fixed to geography while panning — clusters don't churn or
-    // "swim", only re-forming when the zoom level crosses an octave.
-    let cellLat = quantize(region.span.latitudeDelta / Double(rows))
-    let cellLon = quantize(region.span.longitudeDelta / Double(cols))
+    let cellLat = grid.cellLatitude
+    let cellLon = grid.cellLongitude
 
+    var singles: [Element] = []
     var buckets: [String: Bucket] = [:]
-    for descriptor in clusterableCandidates {
+    for descriptor in candidates {
       let lat = descriptor.coordinate.latitude
       let lon =
         wraps
         ? normalizeLongitude(descriptor.coordinate.longitude, reference: referenceLon)
         : descriptor.coordinate.longitude
-      let row = Int((lat / cellLat).rounded(.down))
-      let col = Int((lon / cellLon).rounded(.down))
+      let row = ClusterGrid.cell(lat, side: cellLat)
+      let col = ClusterGrid.cell(lon, side: cellLon)
+      // Decided by the bucket's own cell, so a kept cell keeps all its markers.
+      if let window = grid.window, !window.contains(row: row, column: col) {
+        continue
+      }
+      if descriptor.clusterable == false {
+        singles.append(.single(descriptor))
+        continue
+      }
       let key = "\(row):\(col)"
 
       // Copying the bucket out, appending, and writing it back shared the
       // member array with the dictionary's copy, so every append copied the
       // whole array (O(k²) per cell). The default subscript mutates in place.
       buckets[key, default: Bucket(key: key)].include(descriptor, lat: lat, lon: lon)
+    }
+
+    guard !buckets.isEmpty else {
+      return singles
     }
 
     let merged = mergeOverlapping(
@@ -670,18 +701,20 @@ final class MarkerRenderPipeline {
     clusterCellPoints: Double
   ) -> MarkerRenderDiff {
     let parameters = request.parameters
-    let candidates = request.index.candidates(in: parameters.region)
     let elements: [MarkerClusterEngine.Element]
     if request.clustering {
-      elements = MarkerClusterEngine.clusters(
-        candidates: candidates,
+      elements = MarkerClusterEngine.viewportClusters(
+        index: request.index,
         region: parameters.region,
         viewSize: parameters.viewSize,
         cellPoints: clusterCellPoints
       )
     } else {
       elements = MarkerViewportFilter
-        .displaySubset(candidates: candidates, region: parameters.region)
+        .displaySubset(
+          candidates: request.index.candidates(in: parameters.region),
+          region: parameters.region
+        )
         .map { .single($0) }
     }
 

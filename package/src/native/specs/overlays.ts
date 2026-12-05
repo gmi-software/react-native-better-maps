@@ -198,6 +198,9 @@ export interface CircleDescriptor {
   /** Stroke width in density-independent pixels. */
   strokeWidth?: number;
 
+  /** Drawing order relative to other map overlays. */
+  zIndex?: number;
+
   /** Whether taps on the circle reach `onCirclePress`. Defaults to `false`. */
   tappable?: boolean;
 }

@@ -158,6 +158,7 @@ const overlayCollectors: OverlayCollector[] = [
         fillColor: props.fillColor ?? undefined,
         strokeColor: props.strokeColor ?? undefined,
         strokeWidth: props.strokeWidth ?? undefined,
+        zIndex: props.zIndex ?? undefined,
         tappable: tappableFromPress(props.onPress, props.tappable),
       });
       state.registry.set(overlayCallbackKey(OverlayType.Circle, id), {

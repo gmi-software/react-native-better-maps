@@ -236,6 +236,7 @@ const circleFields = {
   fillColor: '#34C75980',
   strokeColor: '#34C759',
   strokeWidth: 2,
+  zIndex: 6,
   tappable: true,
 } satisfies EveryOptionalField<CircleDescriptor>;
 

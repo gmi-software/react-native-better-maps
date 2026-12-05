@@ -267,6 +267,12 @@ export interface CircleProps {
   strokeWidth?: number;
 
   /**
+   * Drawing order relative to other map overlays. Apple MapKit does not
+   * support z-ordering for shape overlays, so this has no effect on Apple Maps.
+   */
+  zIndex?: number;
+
+  /**
    * Whether taps on the circle fire its `onPress` and `MapView`'s
    * `onCirclePress`. Taps on a circle that is not tappable pass through to
    * `MapView`'s `onPress`. Defaults to `true` when `onPress` is set, `false`

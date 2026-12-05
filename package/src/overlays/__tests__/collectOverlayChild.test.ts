@@ -1,5 +1,5 @@
-import { createElement, type ReactNode } from 'react';
-import { describe, expect, test } from 'bun:test';
+import { createElement, Fragment, type ReactNode } from 'react';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { Circle } from '../../components/Circle';
 import { Geojson } from '../../components/Geojson';
 import { Marker } from '../../components/Marker';
@@ -11,6 +11,10 @@ import { OverlayType, overlayCallbackKey } from '../overlayType';
 import { collectOverlayChildren } from '../collectOverlayChild';
 
 const dependencies = { resolveMarkerImage: () => undefined };
+
+function StoreMarkers(): null {
+  return null;
+}
 
 function collect(children: ReactNode) {
   return collectOverlayChildren(children, dependencies);
@@ -83,6 +87,40 @@ describe('collectOverlayChildren', () => {
     ]);
 
     expect(ids(state.markers)).toEqual(['a']);
+  });
+
+  test('collects overlays inside a Fragment', () => {
+    const state = collect([
+      createElement(
+        Fragment,
+        { key: 'group' },
+        createElement(Marker, { key: 'a', coordinate: stops[0]!.coordinate }),
+        createElement(Polyline, { key: 'route', coordinates: ROUTE }),
+      ),
+    ]);
+
+    expect(ids(state.markers)).toEqual(['a']);
+    expect(ids(state.polylines)).toEqual(['route']);
+  });
+
+  test('warns in development about a child that is not an overlay', () => {
+    const globalDev = globalThis as { __DEV__?: boolean };
+    const previousDev = globalDev.__DEV__;
+    const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+    globalDev.__DEV__ = true;
+    try {
+      const state = collect([
+        createElement(StoreMarkers, { key: 'wrapper' }),
+        createElement(Marker, { key: 'a', coordinate: stops[0]!.coordinate }),
+      ]);
+
+      expect(ids(state.markers)).toEqual(['a']);
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(String(warnSpy.mock.calls[0]?.[0])).toContain('<StoreMarkers>');
+    } finally {
+      warnSpy.mockRestore();
+      globalDev.__DEV__ = previousDev;
+    }
   });
 });
 

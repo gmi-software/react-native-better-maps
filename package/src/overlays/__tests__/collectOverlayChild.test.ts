@@ -73,6 +73,27 @@ describe('collectOverlayChildren', () => {
     ).toBe(false);
   });
 
+  test('forwards zIndex and holes from polygon and polyline children', () => {
+    const hole = [
+      { latitude: 52.2, longitude: 21.0 },
+      { latitude: 52.21, longitude: 21.0 },
+      { latitude: 52.21, longitude: 21.01 },
+    ];
+    const state = collect([
+      createElement(Polygon, {
+        id: 'area',
+        coordinates: AREA,
+        holes: [hole, hole],
+        zIndex: 4,
+      }),
+      createElement(Polyline, { id: 'route', coordinates: ROUTE, zIndex: 6 }),
+    ]);
+
+    expect(state.polygons[0]?.zIndex).toBe(4);
+    expect(state.polygons[0]?.holes).toEqual([hole, hole]);
+    expect(state.polylines[0]?.zIndex).toBe(6);
+  });
+
   test('ignores children that are not overlays', () => {
     const state = collect([
       'text',

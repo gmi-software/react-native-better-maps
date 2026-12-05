@@ -1084,8 +1084,8 @@ An optional overlay field set to `null` - the way JSON data usually says "no val
 | `MapView`    | Root map container                |
 | `Marker`     | Point annotation                  |
 | `MarkerView` | Marker drawn by live JSX          |
-| `Polyline`   | Line overlay                      |
-| `Polygon`    | Filled area overlay               |
+| `Polyline`   | Line overlay (`zIndex` on Google providers only) |
+| `Polygon`    | Filled area overlay; `holes` cuts out interior rings (`zIndex` on Google providers only) |
 | `Circle`     | Circular area overlay             |
 | `Geojson`    | GeoJSON FeatureCollection overlay |
 

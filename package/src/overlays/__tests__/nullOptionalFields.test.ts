@@ -211,6 +211,7 @@ const polylinePropsFields = {
   id: 'route',
   strokeColor: '#FF3B30',
   strokeWidth: 3,
+  zIndex: 4,
   tappable: true,
   onPress: () => {},
 } satisfies EveryOptionalField<PolylineProps>;
@@ -226,9 +227,11 @@ const polygonFields = {
 
 const polygonPropsFields = {
   id: 'area',
+  holes: [HOLE],
   fillColor: '#007AFF80',
   strokeColor: '#007AFF',
   strokeWidth: 2,
+  zIndex: 5,
   tappable: true,
   onPress: () => {},
 } satisfies EveryOptionalField<PolygonProps>;

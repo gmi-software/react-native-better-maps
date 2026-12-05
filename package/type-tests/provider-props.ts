@@ -13,6 +13,12 @@ export const appleProps: MapViewPropsForProvider<'apple'> = {
   clusteringEnabled: true,
   markerEnteringAnimation: { preset: 'fade-scale', duration: 180 },
   clusterEnteringAnimation: 'system',
+  clusterStyle: {
+    backgroundColor: '#E30613',
+    textColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
+    borderWidth: 2,
+  },
   clusterPressBehavior: 'none',
   onPoiPress: (event) => {
     event.category satisfies ApplePoiCategory;
@@ -27,6 +33,7 @@ export const googleProps: MapViewPropsForProvider<'google'> = {
   customMapStyle: '[]',
   clusteringEnabled: true,
   clusterEnteringAnimation: false,
+  clusterStyle: { image: 1 },
   clusterPressBehavior: 'zoom',
   onPoiPress: (event) => {
     event.placeId satisfies string;
@@ -40,6 +47,7 @@ export const defaultProviderProps: MapViewProps = {
   applePoiDetailPresentation: 'sheet',
   customMapStyle: '[]',
   markerEnteringAnimation: false,
+  clusterStyle: { image: { uri: 'https://example.com/badge.png' } },
   onPoiPress: (event) => {
     if (event.provider === 'google') {
       event.placeId satisfies string;
@@ -103,6 +111,13 @@ export const openStreetMapClusterAnimationProps: MapViewPropsForProvider<'openst
     clusterEnteringAnimation: { preset: 'fade' },
   };
 
+export const openStreetMapClusterStyleProps: MapViewPropsForProvider<'openstreetmap'> =
+  {
+    provider: 'openstreetmap',
+    // @ts-expect-error Planned OpenStreetMap support has no cluster badge to style yet.
+    clusterStyle: { backgroundColor: '#E30613' },
+  };
+
 export const invalidClusterPressBehaviorProps: MapViewPropsForProvider<'apple'> =
   {
     provider: 'apple',
@@ -128,6 +143,19 @@ export const mapboxClusterAnimationProps: MapViewPropsForProvider<'mapbox'> = {
   provider: 'mapbox',
   // @ts-expect-error Planned Mapbox support has no cluster animation capability yet.
   clusterEnteringAnimation: { preset: 'fade' },
+};
+
+export const mapboxClusterStyleProps: MapViewPropsForProvider<'mapbox'> = {
+  provider: 'mapbox',
+  // @ts-expect-error Planned Mapbox support has no cluster badge to style yet.
+  clusterStyle: { backgroundColor: '#E30613' },
+};
+
+export const clusterStyleColorProps: MapViewProps = {
+  clusterStyle: {
+    // @ts-expect-error Cluster colors are hex strings, like every other color the library takes.
+    backgroundColor: 0xe30613ff,
+  },
 };
 
 export const mapboxPoiPressProps: MapViewPropsForProvider<'mapbox'> = {

@@ -12,7 +12,11 @@ import type {
   ApplePoiDetailPresentation,
   ClusterPressBehavior,
 } from '../native/specs/MapView.nitro';
-import type { MarkerDescriptor, OverlayEnteringAnimation } from './overlays';
+import type {
+  ClusterStyle,
+  MarkerDescriptor,
+  OverlayEnteringAnimation,
+} from './overlays';
 import type { EdgePadding, Region, RegionChangeDetails } from './region';
 
 /**
@@ -241,6 +245,12 @@ interface ExistingDefaultProviderProps
   clusterEnteringAnimation?: OverlayEnteringAnimation;
 
   /**
+   * How the cluster badge looks: its colors, border, or an image behind the count. Fields
+   * left out keep the default badge's look.
+   */
+  clusterStyle?: ClusterStyle;
+
+  /**
    * What a cluster press does after `onClusterPress` fires. `'zoom'` (the
    * default) fits the camera to the cluster's markers; `'none'` keeps the
    * camera still, for apps that open a list or sheet for the cluster instead.
@@ -274,6 +284,12 @@ interface AppleMapViewProps
   clusterEnteringAnimation?: OverlayEnteringAnimation;
 
   /**
+   * How the cluster badge looks: its colors, border, or an image behind the count. Fields
+   * left out keep the default badge's look.
+   */
+  clusterStyle?: ClusterStyle;
+
+  /**
    * What a cluster press does after `onClusterPress` fires. `'zoom'` (the
    * default) fits the camera to the cluster's markers; `'none'` keeps the
    * camera still, for apps that open a list or sheet for the cluster instead.
@@ -304,6 +320,12 @@ interface GoogleMapViewProps
   clusterEnteringAnimation?: OverlayEnteringAnimation;
 
   /**
+   * How the cluster badge looks: its colors, border, or an image behind the count. Fields
+   * left out keep the default badge's look.
+   */
+  clusterStyle?: ClusterStyle;
+
+  /**
    * What a cluster press does after `onClusterPress` fires. `'zoom'` (the
    * default) fits the camera to the cluster's markers; `'none'` keeps the
    * camera still, for apps that open a list or sheet for the cluster instead.
@@ -320,6 +342,7 @@ interface OpenStreetMapViewProps extends BaseMapViewProps {
   pointsOfInterest?: never;
   clusteringEnabled?: never;
   clusterEnteringAnimation?: never;
+  clusterStyle?: never;
   clusterPressBehavior?: never;
   onPoiPress?: never;
 }
@@ -333,6 +356,7 @@ interface MapboxMapViewProps extends BaseMapViewProps {
   pointsOfInterest?: never;
   clusteringEnabled?: never;
   clusterEnteringAnimation?: never;
+  clusterStyle?: never;
   clusterPressBehavior?: never;
   onPoiPress?: never;
 }

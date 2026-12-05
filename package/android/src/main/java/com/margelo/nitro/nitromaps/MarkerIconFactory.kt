@@ -178,7 +178,7 @@ internal class MarkerIconFactory(
 
   private fun defaultMarkerDisplaySizePx(): Pair<Float, Float> = (DEFAULT_MARKER_WIDTH_DP * density) to (DEFAULT_MARKER_HEIGHT_DP * density)
 
-  private fun cacheKey(image: MarkerImage): String {
+  fun cacheKey(image: MarkerImage): String {
     // `origin` is part of the key so a bundled image cannot warm the cache for a
     // user-supplied one with the same URI, which would hand it a policy-free entry.
     return "${image.uri}|${image.width ?: ""}|${image.height ?: ""}|${image.scale ?: ""}|${image.origin ?: ""}"
@@ -225,6 +225,38 @@ internal class MarkerIconFactory(
     }
   }
 
+  /**
+   * Loads [image] as a bitmap to draw into another icon, such as a cluster badge, under the
+   * same remote host policy as a marker image. Not cached here: the caller keeps it.
+   * [maxDimensionPx] bounds the longest side of an image that declares no size, which is
+   * otherwise decoded at up to [MAX_DECODE_DIMENSION].
+   * [onLoaded] runs on the main thread, with `null` when the image cannot be loaded.
+   */
+  fun loadBitmap(
+    image: MarkerImage,
+    maxDimensionPx: Int? = null,
+    onLoaded: (Bitmap?) -> Unit,
+  ) {
+    val isRemote = RemoteMarkerUriPolicy.isRemoteUri(image.uri)
+    if (isRemote) {
+      RemoteMarkerUriPolicy.rejectReason(image, resolveHostAddress = false)?.let { reason ->
+        logRejectedRemoteMarkerUri(image.uri, reason)
+        deliverOnMainThread { onLoaded(null) }
+        return
+      }
+    }
+
+    loadExecutor.execute {
+      val bitmap =
+        if (isRemote) {
+          loadRemoteBitmap(image, cacheKey(image), maxDimensionPx)
+        } else {
+          loadLocalBitmap(image, maxDimensionPx)
+        }
+      deliverOnMainThread { onLoaded(bitmap) }
+    }
+  }
+
   private fun isIconApplied(
     marker: Marker,
     key: String,
@@ -266,14 +298,23 @@ internal class MarkerIconFactory(
     image: MarkerImage,
     key: String,
   ): CachedIcon? {
+    val bitmap = loadRemoteBitmap(image, key) ?: return null
+    return cacheBitmap(key, bitmap)
+  }
+
+  /** `null`, with the failure logged once per [key], when the image cannot be fetched or decoded. */
+  private fun loadRemoteBitmap(
+    image: MarkerImage,
+    key: String,
+    maxDimensionPx: Int? = null,
+  ): Bitmap? {
     return try {
       val bytes = remoteImageFetcher.fetch(image, ::logRejectedRemoteMarkerUri) ?: return null
-      val bitmap = decodeByteArray(bytes, image)
+      val bitmap = decodeByteArray(bytes, image, maxDimensionPx)
       if (bitmap == null) {
         logLoadFailure(image, key, "not decodable")
-        return null
       }
-      cacheBitmap(key, bitmap)
+      bitmap
     } catch (error: Exception) {
       // Not the exception itself: its message can carry the full URL.
       logLoadFailure(image, key, "request failed: ${error.javaClass.simpleName}")
@@ -281,16 +322,19 @@ internal class MarkerIconFactory(
     }
   }
 
-  private fun loadLocalBitmap(image: MarkerImage): Bitmap? {
+  private fun loadLocalBitmap(
+    image: MarkerImage,
+    maxDimensionPx: Int? = null,
+  ): Bitmap? {
     val uri = image.uri
 
     if (uri.startsWith("file://")) {
       val path = uri.removePrefix("file://")
-      return decodeFile(path, image)
+      return decodeFile(path, image, maxDimensionPx)
     }
 
     if (uri.startsWith("/")) {
-      return decodeFile(uri, image)
+      return decodeFile(uri, image, maxDimensionPx)
     }
 
     if (RemoteMarkerUriPolicy.isRemoteUri(uri)) {
@@ -300,11 +344,11 @@ internal class MarkerIconFactory(
     val resourceName = uri.substringAfterLast('/').substringBeforeLast('.')
     val resourceId = context.resources.getIdentifier(resourceName, "drawable", context.packageName)
     if (resourceId != 0) {
-      return decodeResource(resourceId, image)
+      return decodeResource(resourceId, image, maxDimensionPx)
     }
 
     return try {
-      context.assets.open(uri).use { stream -> decodeByteArray(stream.readBytes(), image) }
+      context.assets.open(uri).use { stream -> decodeByteArray(stream.readBytes(), image, maxDimensionPx) }
     } catch (_: Exception) {
       null
     }
@@ -313,29 +357,39 @@ internal class MarkerIconFactory(
   private fun decodeFile(
     path: String,
     image: MarkerImage,
-  ): Bitmap? = decodeSized(image) { options -> BitmapFactory.decodeFile(path, options) }
+    maxDimensionPx: Int?,
+  ): Bitmap? = decodeSized(image, maxDimensionPx) { options -> BitmapFactory.decodeFile(path, options) }
 
   private fun decodeResource(
     resourceId: Int,
     image: MarkerImage,
-  ): Bitmap? = decodeSized(image) { options -> BitmapFactory.decodeResource(context.resources, resourceId, options) }
+    maxDimensionPx: Int?,
+  ): Bitmap? =
+    decodeSized(image, maxDimensionPx) { options ->
+      BitmapFactory.decodeResource(context.resources, resourceId, options)
+    }
 
   private fun decodeByteArray(
     bytes: ByteArray,
     image: MarkerImage,
+    maxDimensionPx: Int?,
   ): Bitmap? {
     if (bytes.isEmpty()) {
       return null
     }
-    return decodeSized(image) { options -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) }
+    return decodeSized(image, maxDimensionPx) { options ->
+      BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    }
   }
 
   /**
    * Decodes through [decode] at the size [image] is drawn at. The size comes from the source's
-   * bounds, not the decoded bitmap, which `inSampleSize` may have shrunk.
+   * bounds, not the decoded bitmap, which `inSampleSize` may have shrunk. For an image that
+   * declares no `width` and `height`, [maxDimensionPx] also bounds the longest side.
    */
   private inline fun decodeSized(
     image: MarkerImage,
+    maxDimensionPx: Int?,
     decode: (BitmapFactory.Options) -> Bitmap?,
   ): Bitmap? {
     val bounds =
@@ -349,10 +403,15 @@ internal class MarkerIconFactory(
     if (sourceWidth <= 0 || sourceHeight <= 0) {
       return null
     }
-    val target =
-      image
-        .displaySizePx(sourceWidth, sourceHeight, density)
-        ?.boundedTo(MAX_DECODE_DIMENSION, MAX_DECODE_PIXELS)
+    val displaySize = image.displaySizePx(sourceWidth, sourceHeight, density)
+    val hasExplicitSize = (image.width ?: 0.0) > 0 && (image.height ?: 0.0) > 0
+    val requested =
+      if (maxDimensionPx != null && !hasExplicitSize) {
+        (displaySize ?: (sourceWidth to sourceHeight)).boundedTo(maxDimensionPx, MAX_DECODE_PIXELS)
+      } else {
+        displaySize
+      }
+    val target = requested?.boundedTo(MAX_DECODE_DIMENSION, MAX_DECODE_PIXELS)
     val options =
       BitmapFactory.Options().apply {
         inSampleSize =

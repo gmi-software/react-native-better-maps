@@ -19,6 +19,7 @@ protocol MapProviderAdapter: AnyObject {
   var customMapStyle: String? { get set }
   var googleMapId: String? { get set }
   var clusteringEnabled: Bool? { get set }
+  var clusterPressBehavior: ClusterPressBehavior? { get set }
   var mapPadding: EdgePadding? { get set }
   var markerEnteringAnimation: OverlayEnteringAnimationDescriptor? { get set }
   var clusterEnteringAnimation: OverlayEnteringAnimationDescriptor? { get set }
@@ -49,14 +50,14 @@ protocol MapProviderAdapter: AnyObject {
   /// cuts it short.
   func applyCamera(camera: Camera) throws -> Promise<Void>
 
-  /// `duration` is in seconds, here and in `animateToRegion`: `HybridMapView`
-  /// converts the milliseconds JS passes.
+  /// `duration` is in seconds, here and in `animateToRegion`, and 0 for a jump:
+  /// `HybridMapView` converts the milliseconds JS passes and fills in the default.
   ///
   /// - SeeAlso: ``applyCamera(camera:)`` for when the Promise settles.
-  func animateCamera(camera: Camera, duration: TimeInterval?) throws -> Promise<Void>
+  func animateCamera(camera: Camera, duration: TimeInterval) throws -> Promise<Void>
 
   /// - SeeAlso: ``applyCamera(camera:)`` for when the Promise settles.
-  func animateToRegion(region: Region, duration: TimeInterval?) throws -> Promise<Void>
+  func animateToRegion(region: Region, duration: TimeInterval) throws -> Promise<Void>
 
   func getVisibleRegion() throws -> Promise<VisibleRegion>
 
@@ -92,6 +93,7 @@ final class UnavailableMapProviderAdapter: MapProviderAdapter {
   var customMapStyle: String?
   var googleMapId: String?
   var clusteringEnabled: Bool?
+  var clusterPressBehavior: ClusterPressBehavior?
   var mapPadding: EdgePadding?
   var markerEnteringAnimation: OverlayEnteringAnimationDescriptor?
   var clusterEnteringAnimation: OverlayEnteringAnimationDescriptor?
@@ -147,11 +149,11 @@ final class UnavailableMapProviderAdapter: MapProviderAdapter {
     throw error
   }
 
-  func animateCamera(camera: Camera, duration: TimeInterval?) throws -> Promise<Void> {
+  func animateCamera(camera: Camera, duration: TimeInterval) throws -> Promise<Void> {
     throw error
   }
 
-  func animateToRegion(region: Region, duration: TimeInterval?) throws -> Promise<Void> {
+  func animateToRegion(region: Region, duration: TimeInterval) throws -> Promise<Void> {
     throw error
   }
 

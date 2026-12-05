@@ -124,7 +124,9 @@ final class NitroMapContainerView: UIView {
   }
 
   private func resolveHostParent() {
-    let owner = mapSurface.flatMap(Self.gestureOwner(in:))
+    let owner = mapSurface.flatMap { surface in
+      Self.gestureOwner(in: surface, excluding: markerHosts.map(\.view))
+    }
     foundGestureOwner = owner != nil
     let parent = owner ?? mapSurface ?? self
     resolvedHostParent = parent === self ? nil : parent
@@ -143,7 +145,13 @@ final class NitroMapContainerView: UIView {
   /// map. MapKit keeps them on a content view inside `MKMapView`; a host that
   /// is not inside that view would swallow every drag that starts on it. Nil
   /// while the SDK has not built that view yet.
-  private static func gestureOwner(in surface: UIView) -> UIView? {
+  ///
+  /// The marker hosts are skipped with everything inside them: while the
+  /// search falls back to the map view they are its subviews, and a pan
+  /// recognizer in a marker (a `ScrollView`, a pan `GestureDetector`) must not
+  /// be taken for the map's: the host would be moved under its own descendant.
+  private static func gestureOwner(in surface: UIView, excluding hosts: [UIView]) -> UIView? {
+    let excluded = Set(hosts.map(ObjectIdentifier.init))
     var level: [UIView] = [surface]
     for _ in 0..<4 {
       if let owner = level.first(where: { view in
@@ -151,7 +159,7 @@ final class NitroMapContainerView: UIView {
       }) {
         return owner
       }
-      level = level.flatMap(\.subviews)
+      level = level.flatMap(\.subviews).filter { !excluded.contains(ObjectIdentifier($0)) }
     }
     return nil
   }

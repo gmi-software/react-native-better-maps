@@ -1,4 +1,4 @@
-import { useContext, useMemo } from 'react';
+import { useContext, useEffect, useMemo } from 'react';
 import { NativeMarkerView } from '../native/MarkerViewNative';
 import type { OverlayComponentType } from '../overlays/overlayType';
 import { OverlayType } from '../overlays/overlayType';
@@ -33,8 +33,14 @@ export function MarkerView({
     [width, height],
   );
 
+  // Once per mount, not on every render of a misplaced marker.
+  useEffect(() => {
+    if (!isInMap) {
+      warnOverlay('MarkerView renders only as a direct child of MapView.');
+    }
+  }, [isInMap]);
+
   if (!isInMap) {
-    warnOverlay('MarkerView renders only as a direct child of MapView.');
     return null;
   }
 

@@ -15,13 +15,16 @@ struct MapViewState {
   var showsScale: Bool?
   var applePoiDetailPresentation: ApplePoiDetailPresentation?
   var customMapStyle: String?
+  var applePoiFilter: NativePoiFilter?
   var googleMapId: String?
   var clusteringEnabled: Bool?
   var customClusterViews: Bool?
   var onMarkerViewRenderState: ((NativeMarkerViewRenderState) -> Void)?
+  var clusterPressBehavior: ClusterPressBehavior?
   var mapPadding: EdgePadding?
   var markerEnteringAnimation: OverlayEnteringAnimationDescriptor?
   var clusterEnteringAnimation: OverlayEnteringAnimationDescriptor?
+  var clusterStyle: ClusterStyleDescriptor?
   var onRegionChange: ((Region, RegionChangeDetails) -> Void)?
   var onRegionChangeComplete: ((Region, RegionChangeDetails) -> Void)?
   var onMapReady: (() -> Void)?
@@ -53,14 +56,17 @@ struct MapViewState {
     adapter.showsScale = showsScale
     adapter.applePoiDetailPresentation = applePoiDetailPresentation
     adapter.customMapStyle = customMapStyle
+    adapter.applePoiFilter = applePoiFilter
     adapter.googleMapId = googleMapId
     // Before the markers: the first diff must already know what is live.
     adapter.customClusterViews = customClusterViews
     adapter.onMarkerViewRenderState = onMarkerViewRenderState
     adapter.clusteringEnabled = clusteringEnabled
+    adapter.clusterPressBehavior = clusterPressBehavior
     adapter.mapPadding = mapPadding
     adapter.markerEnteringAnimation = markerEnteringAnimation
     adapter.clusterEnteringAnimation = clusterEnteringAnimation
+    adapter.clusterStyle = clusterStyle
     adapter.onRegionChange = onRegionChange
     adapter.onRegionChangeComplete = onRegionChangeComplete
     adapter.onMapReady = onMapReady

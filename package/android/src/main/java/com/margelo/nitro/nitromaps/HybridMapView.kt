@@ -45,11 +45,14 @@ class HybridMapView(
   private var _showsScale: Boolean? = null
   private var _applePoiDetailPresentation: ApplePoiDetailPresentation? = null
   private var _customMapStyle: String? = null
+  private var _applePoiFilter: NativePoiFilter? = null
   private var _googleMapId: String? = null
   private var _clusteringEnabled: Boolean? = null
+  private var _clusterPressBehavior: ClusterPressBehavior? = null
   private var _mapPadding: EdgePadding? = null
   private var _markerEnteringAnimation: OverlayEnteringAnimationDescriptor? = null
   private var _clusterEnteringAnimation: OverlayEnteringAnimationDescriptor? = null
+  private var _clusterStyle: ClusterStyleDescriptor? = null
 
   override val view = NitroMapContainerView(context)
 
@@ -164,6 +167,13 @@ class HybridMapView(
       adapter?.customMapStyle = value
     }
 
+  /** Apple MapKit only; Google Maps gets `pointsOfInterest` as style rules in `customMapStyle`. */
+  override var applePoiFilter: NativePoiFilter?
+    get() = _applePoiFilter
+    set(value) {
+      _applePoiFilter = value
+    }
+
   override var googleMapId: String?
     get() = _googleMapId
     set(value) {
@@ -189,6 +199,13 @@ class HybridMapView(
       adapter?.onMarkerViewRenderState = value
     }
 
+  override var clusterPressBehavior: ClusterPressBehavior?
+    get() = _clusterPressBehavior
+    set(value) {
+      _clusterPressBehavior = value
+      adapter?.clusterPressBehavior = value
+    }
+
   override var mapPadding: EdgePadding?
     get() = _mapPadding
     set(value) {
@@ -208,6 +225,13 @@ class HybridMapView(
     set(value) {
       _clusterEnteringAnimation = value
       adapter?.clusterEnteringAnimation = value
+    }
+
+  override var clusterStyle: ClusterStyleDescriptor?
+    get() = _clusterStyle
+    set(value) {
+      _clusterStyle = value
+      adapter?.clusterStyle = value
     }
 
   override var onRegionChange: ((region: Region, details: RegionChangeDetails) -> Unit)? = null
@@ -366,13 +390,16 @@ class HybridMapView(
     _showsScale = null
     _applePoiDetailPresentation = null
     _customMapStyle = null
+    _applePoiFilter = null
     _googleMapId = null
     _clusteringEnabled = null
     customClusterViews = null
     onMarkerViewRenderState = null
+    _clusterPressBehavior = null
     _mapPadding = null
     _markerEnteringAnimation = null
     _clusterEnteringAnimation = null
+    _clusterStyle = null
     onRegionChange = null
     onRegionChangeComplete = null
     onMapReady = null
@@ -477,8 +504,10 @@ class HybridMapView(
     adapter.customClusterViews = customClusterViews
     adapter.onMarkerViewRenderState = onMarkerViewRenderState
     adapter.clusteringEnabled = _clusteringEnabled
+    adapter.clusterPressBehavior = _clusterPressBehavior
     adapter.markerEnteringAnimation = _markerEnteringAnimation
     adapter.clusterEnteringAnimation = _clusterEnteringAnimation
+    adapter.clusterStyle = _clusterStyle
     adapter.onRegionChange = onRegionChange
     adapter.onRegionChangeComplete = onRegionChangeComplete
     adapter.onMapReady = onMapReady

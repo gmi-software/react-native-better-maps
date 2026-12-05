@@ -7,6 +7,15 @@ final class HybridMapViewDelegate: NSObject, MKMapViewDelegate, UIGestureRecogni
   private var handledMapFeatureSelections = Set<ObjectIdentifier>()
   private var shouldSuppressNextBackgroundPress = false
 
+  private let hitTest: (UIView, CGPoint) -> UIView?
+
+  init(hitTest: @escaping (UIView, CGPoint) -> UIView? = { view, point in
+    view.hitTest(point, with: nil)
+  }) {
+    self.hitTest = hitTest
+    super.init()
+  }
+
   func installGestureRecognizers(on mapView: MKMapView) {
     let tapRecognizer = UITapGestureRecognizer(
       target: self,
@@ -61,6 +70,29 @@ final class HybridMapViewDelegate: NSObject, MKMapViewDelegate, UIGestureRecogni
     parent.notifyLongPress(at: point)
   }
 
+  /// A touch on a live marker belongs to its JSX. Turned away before
+  /// recognition: a recognized map tap would cancel the marker's own touches.
+  func gestureRecognizer(
+    _ gestureRecognizer: UIGestureRecognizer,
+    shouldReceive touch: UITouch
+  ) -> Bool {
+    if let container = parent?.view.superview as? NitroMapContainerView,
+      container.containsMarker(at: touch.location(in: container))
+    {
+      return false
+    }
+
+    guard gestureRecognizer is UILongPressGestureRecognizer, let parent else {
+      return true
+    }
+
+    return shouldReceiveLongPress(at: touch.location(in: parent.view), in: parent.view)
+  }
+
+  func shouldReceiveLongPress(at point: CGPoint, in view: UIView) -> Bool {
+    !isAnnotationView(at: point, in: view)
+  }
+
   func gestureRecognizer(
     _ gestureRecognizer: UIGestureRecognizer,
     shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
@@ -68,20 +100,8 @@ final class HybridMapViewDelegate: NSObject, MKMapViewDelegate, UIGestureRecogni
     true
   }
 
-  /// A touch on a live marker belongs to its JSX. Turned away before
-  /// recognition: a recognized map tap would cancel the marker's own touches.
-  func gestureRecognizer(
-    _ gestureRecognizer: UIGestureRecognizer,
-    shouldReceive touch: UITouch
-  ) -> Bool {
-    guard let container = parent?.view.superview as? NitroMapContainerView else {
-      return true
-    }
-    return !container.containsMarker(at: touch.location(in: container))
-  }
-
-  private func isAnnotationView(at point: CGPoint, in mapView: MKMapView) -> Bool {
-    var view: UIView? = mapView.hitTest(point, with: nil)
+  private func isAnnotationView(at point: CGPoint, in view: UIView) -> Bool {
+    var view: UIView? = hitTest(view, point)
     while let current = view {
       if current is MKAnnotationView {
         return true
@@ -127,7 +147,11 @@ final class HybridMapViewDelegate: NSObject, MKMapViewDelegate, UIGestureRecogni
         )
 
       view.annotation = cluster
-      view.configure(count: cluster.count)
+      view.configure(
+        count: cluster.count,
+        image: parent?.clusterBadgeImage(count: cluster.count)
+          ?? ClusterBadgeRenderer.image(count: cluster.count)
+      )
       return view
     }
 

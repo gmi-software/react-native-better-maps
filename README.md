@@ -32,6 +32,7 @@ Built with [Nitro Modules](https://nitro.margelo.com/) for high-performance nati
 - [Map providers](#map-providers)
 - [Region change events](#region-change-events)
 - [Native POI press events](#native-poi-press-events)
+- [Filtering points of interest](#filtering-points-of-interest)
 - [Custom marker images](#custom-marker-images)
 - [Live JSX markers](#live-jsx-markers)
 - [GeoJSON overlays](#geojson-overlays)
@@ -129,10 +130,10 @@ in `react-native-better-maps` and `react-native-maps` with
 | ------------------------- | ------------------------------------------------------------------------------------ |
 | React Native              | `0.78+`                                                                              |
 | React Native architecture | New Architecture enabled                                                             |
-| Nitro Modules             | `react-native-nitro-modules >=0.35.0`                                                |
+| Nitro Modules             | `react-native-nitro-modules >=0.37.0`                                                |
 | iOS                       | `16.0+`                                                                              |
 | Android                   | `minSdkVersion 24+`                                                                  |
-| Expo                      | SDK 56+ (verified through SDK 57) with a development build; Expo Go is not supported |
+| Expo                      | SDK 56+ (SDK 58 builds in CI, device check pending); development build, not Expo Go  |
 
 Not supported today:
 
@@ -201,7 +202,7 @@ After `expo prebuild`, native projects have the required keys and permissions wi
 >
 > **EAS Secrets:** Store `GOOGLE_MAPS_API_KEY` as an EAS secret and reference it via `process.env.GOOGLE_MAPS_API_KEY` in `app.config.js`.
 
-See [docs/expo-setup.md](docs/expo-setup.md) for a full Expo setup walkthrough (SDK 56+, verified through SDK 57).
+See [docs/expo-setup.md](docs/expo-setup.md) for a full Expo setup walkthrough (SDK 56+; SDK 58 builds in CI, device check pending).
 
 ## Quick start
 
@@ -313,8 +314,10 @@ axis shows more than the region asks for.
 
 Durations are in milliseconds, for `animateCamera` and `animateToRegion`
 alike, as in react-native-maps. Both default to `250`, and `0` moves the camera
-without animating. Up to 1.2.1 `animateCamera` took seconds, so multiply a
-duration passed to it by 1000 when upgrading.
+without animating, as does a negative duration or one that is not a finite
+number. Releases up to and including 1.2.1 take `animateCamera` durations in
+seconds; 2.0.0 is the first release that takes milliseconds, so multiply a
+duration passed to it by 1000 when upgrading from 1.2.1 or earlier.
 
 #### When the ref is usable
 
@@ -369,8 +372,10 @@ read `getVisibleRegion()` or `getCamera()` after the `await` when that matters.
 (On Apple Maps a gesture cannot cut `animateCamera` or `animateToRegion` short:
 the map ignores touches until the animation ends.)
 
-Pass `fitToCoordinates`' `animated` argument explicitly: left out, iOS animates
-the fit and Android jumps to it.
+`fitToCoordinates` animates unless `animated` is `false`, on every provider.
+
+> **Behavior change in 2.0.0:** on Android, `fitToCoordinates` without
+> `animated` used to jump to the fit. It now animates, as on iOS.
 
 > **Behavior change after 1.2.1:** these promises used to resolve as soon as the
 > animation started, so `await` returned with the camera still at its old position.
@@ -583,6 +588,46 @@ Apple MapKit can present its own place details for a selected point of interest 
 - On iOS 16 and 17 the prop is a no-op: POI taps still emit `onPoiPress` and the selection is cleared, but no native details appear.
 - The Google Maps SDK (iOS and Android) has no equivalent native place-detail surface, so Google POI taps remain event-only.
 
+## Filtering points of interest
+
+`pointsOfInterest` picks which provider-owned points of interest the base map shows. Pair it with `mapType="mutedStandard"` for a quiet map under your own pins:
+
+```tsx
+<MapView mapType="mutedStandard" pointsOfInterest="none" style={{ flex: 1 }} />
+
+<MapView pointsOfInterest={{ exclude: ['restaurant', 'store'] }} style={{ flex: 1 }} />
+
+<MapView pointsOfInterest={{ include: ['park', 'museum'] }} style={{ flex: 1 }} />
+```
+
+| Value                       | Shows                      |
+| --------------------------- | -------------------------- |
+| omitted                     | The provider default (all) |
+| `'all'`                     | Every POI                  |
+| `'none'`                    | No POI                     |
+| `{ include: PoiCategory[] }` | Only these categories      |
+| `{ exclude: PoiCategory[] }` | Every category but these   |
+
+`PoiCategory` is `ApplePoiCategory` without `unknown`.
+
+- **Apple MapKit** filters by category through `MKPointOfInterestFilter`. The prop overrides the POI rules in `customMapStyle`; without it, a style that turns any `poi` feature off still hides every POI. Categories added in iOS 18 (such as `beauty`, `castle` or `hiking`) are skipped on iOS 16 and 17. Satellite maps show no POIs either way.
+- **Google Maps** has no category filter, so the prop becomes style rules. They come before your `customMapStyle` rules, so a rule of yours for the same feature wins. Google groups POIs more coarsely, and each category stands for its group:
+
+  | Google feature type    | Categories                                                                                                                                                                                                                        |
+  | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `poi.attraction`       | `amusementPark`, `aquarium`, `castle`, `fortress`, `landmark`, `museum`, `nationalMonument`, `planetarium`, `zoo`                                                                                                                 |
+  | `poi.business`         | `animalService`, `atm`, `automotiveRepair`, `bakery`, `bank`, `beauty`, `bowling`, `brewery`, `cafe`, `carRental`, `distillery`, `evCharger`, `fitnessCenter`, `foodMarket`, `gasStation`, `hotel`, `laundry`, `movieTheater`, `musicVenue`, `nightlife`, `restaurant`, `spa`, `store`, `theater`, `winery` |
+  | `poi.government`       | `postOffice`                                                                                                                                                                                                                      |
+  | `poi.medical`          | `fireStation`, `hospital`, `pharmacy`, `police`                                                                                                                                                                                   |
+  | `poi.park`             | `nationalPark`, `park`, `playground`                                                                                                                                                                                              |
+  | `poi.place_of_worship` | `religiousSite`                                                                                                                                                                                                                   |
+  | `poi.school`           | `school`, `university`                                                                                                                                                                                                            |
+  | `poi.sports_complex`   | `baseball`, `basketball`, `golf`, `soccer`, `stadium`, `tennis`, `volleyball`                                                                                                                                                     |
+
+  Excluding `restaurant` therefore hides every business, and including it shows every business. The other categories (`airport`, `beach`, `campground`, `fishing`, `hiking`, `kayaking`, `library`, `mailbox`, `marina`, `miniGolf`, `goKart`, `parking`, `publicTransport`, `restroom`, `rockClimbing`, `rvPark`, `skatePark`, `skating`, `skiing`, `surfing`, `swimming`, `fairground`, `conventionCenter`) have no Google POI type: they are ignored in `exclude` and stay hidden with `include`.
+- Google Maps ignores styles when `googleMapId` is set, so the prop has no effect there; debug builds log a warning. Set POI visibility in the cloud map style instead.
+- `openstreetmap` and `mapbox` reject the prop at the type level.
+
 ## Custom marker images
 
 Markers support custom bitmap icons with positioning and styling options:
@@ -634,8 +679,8 @@ user's Local Network permission on iOS.
 
 A rejected URL logs `Rejected remote marker image URI` — under the `NitroMaps` logcat tag on
 Android, and under the `NitroMaps` category of the `com.nitromaps` subsystem in the unified log
-on iOS. The marker itself falls back to the default pin on both Google providers. On Apple Maps
-it draws with no image at all, the same as any marker image that fails to load.
+on iOS. The marker itself stays invisible on every provider, the same as any marker image that
+fails to load.
 
 `require()`d assets are exempt, including the packager URL Metro resolves them to in a
 development build.
@@ -658,9 +703,13 @@ Additional props:
 Platform notes:
 
 - Recommended icon size: up to **128×128 dp**; larger bitmaps are downscaled when `width`/`height` are provided.
-- Retina assets: pass `require()` and let Metro resolve `@2x`/`@3x`; optional explicit `width`/`height`/`scale` on `MarkerImage`.
+- Display size: an explicit `width` and `height` (in dp) win. Without them, `scale` maps the bitmap's pixels to dp, so a 50×82 px remote image with `scale: 2` draws at 25×41 dp on every device. Without either, a remote image keeps its pixel size.
+- Retina assets: pass `require()` and let Metro resolve `@2x`/`@3x`; it fills in `width`/`height` for you.
+- Until its image is ready, or after the load failed, a marker with `image` is invisible rather than the default pin. Changing `image` keeps the current image until the new one is ready, and a cached image is swapped in place. Failed loads log one warning per image (tag/category `NitroMaps`).
 - Remote URLs use a basic in-memory cache only (no disk persistence).
 - Custom React Native marker views (`<Marker><View /></Marker>`) are not supported.
+
+> **Behavior change after 1.2.1:** `MarkerImage.scale` used to be ignored, so an image with `scale` but no `width`/`height` drew at its pixel size on iOS and at a density-dependent size on Android. It now draws at pixels ÷ `scale` dp on both. If you passed `scale` and sized your bitmaps around the old result, drop `scale` or set `width`/`height`.
 
 ### react-native-maps migration (markers)
 
@@ -826,6 +875,21 @@ The `google` provider accepts `googleMapId` for Google Cloud Map ID styling:
 
 `googleMapId` is creation-time configuration for native SDK views. Changing it remounts the native map view, matching provider changes.
 
+## Cluster press
+
+With `clusteringEnabled`, pressing a cluster calls `onClusterPress` with the ids of its markers and the cluster's coordinate, then zooms the camera to fit those markers. Set `clusterPressBehavior="none"` to keep the camera still, for example when the app opens a list or bottom sheet for the cluster instead:
+
+```tsx
+<MapView
+  style={{ flex: 1 }}
+  clusteringEnabled
+  clusterPressBehavior="none"
+  onClusterPress={(markerIds) => openClusterSheet(markerIds)}
+/>
+```
+
+`'zoom'` is the default. It fits the markers' bounds padded by 1.6× on each axis, with a span of at least 0.01°, so markers stacked on one coordinate do not zoom the map all the way in. The Google providers also keep 72 points (dp on Android) clear around the fit.
+
 ## Marker entering animations
 
 `MapView` can configure native entering animations for markers and marker clusters:
@@ -852,12 +916,43 @@ Explicit configs use milliseconds. `duration` defaults to `180`, `delay` default
 
 On Google Maps providers, marker and cluster entering animations can reduce UI-thread frame rate when a large viewport refresh adds many markers at once. The provider caps animated markers per refresh and may show the remaining markers immediately to preserve map gesture performance. For very large marker sets, prefer clustering, shorter durations, or `markerEnteringAnimation={false}` / `clusterEnteringAnimation={false}` when smooth gestures are more important than entrance motion.
 
+## Cluster badges
+
+With `clusteringEnabled`, the library draws each cluster as a badge with the count on it: a blue gradient circle with a white border by default. `clusterStyle` restyles it on every provider that clusters:
+
+```tsx
+<MapView
+  style={{ flex: 1 }}
+  clusteringEnabled
+  clusterStyle={{
+    backgroundColor: '#E30613',
+    textColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
+    borderWidth: 2,
+  }}
+/>
+```
+
+| Field             | Default       | Description                                                                  |
+| ----------------- | ------------- | ---------------------------------------------------------------------------- |
+| `backgroundColor` | Blue gradient | A flat fill for the circle                                                   |
+| `textColor`       | `#FFFFFF`     | Color of the count                                                           |
+| `borderColor`     | `#FFFFFF`     | Color of the ring along the circle's edge                                    |
+| `borderWidth`     | `2`           | Width of the ring in dp; `0` draws none                                      |
+| `image`           | —             | Drawn in place of the circle, its ring and its shadow, with the count on top |
+
+Colors are hex strings (`#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`), as everywhere else in the library; a color that does not parse keeps the default for that part. A field left out keeps the default look, so `{ textColor: '#000000' }` changes only the count.
+
+`image` takes the same sources as a marker image (`require('./badge.png')` or `{ uri }`, under the same remote host policy). It is scaled to fit the badge, which grows with the count from 34 to 56 dp across, and the count is drawn centered on it in `textColor`. Until the image has loaded, and if it fails to, clusters show the colored badge. Changing `clusterStyle` redraws the clusters already on the map in place.
+
+`clusterStyle` styles the library's own badge image. It is not available on the planned `openstreetmap` and `mapbox` providers, which have no clustering yet.
+
 ## Re-renders
 
 Nitro compares view props by reference identity, so a prop rebuilt from unchanged data would still be re-serialized across JSI and re-applied to the native map. `MapView` guards against that on your behalf:
 
 - Overlay arrays - whether they come from `<Marker />` children or the bulk `markers` / `polylines` / `polygons` / `circles` props - are compared field by field. Passing a freshly built array with identical content costs one comparison and nothing else.
-- `markerEnteringAnimation` and `clusterEnteringAnimation` are compared the same way, so an inline `{ preset: 'fade' }` object is fine.
+- `markerEnteringAnimation`, `clusterEnteringAnimation` and `clusterStyle` are compared the same way, so an inline `{ preset: 'fade' }` object is fine.
 - Event handlers are wrapped once per handler identity rather than once per render, and the internal `hybridRef` wrapper is created once per mount.
 
 A re-render of the component holding the `MapView` therefore reaches native with no dirty props at all when nothing actually changed. What is left is yours to control: an arrow function created inline in JSX (`onPress={() => …}`) is a new handler on every render, so wrap it in `useCallback` if the surrounding component re-renders often.
@@ -957,7 +1052,7 @@ An optional overlay field set to `null` - the way JSON data usually says "no val
 | Fit to coordinates         | Supported                                                   | Supported                                  | Supported                                  |
 | Screen point conversion    | Supported                                                   | Supported                                  | Supported                                  |
 | Region change events       | Supported, with `isGesture`                                 | Supported, with `isGesture`                | Supported, with `isGesture`                |
-| Map types                  | Standard, satellite, hybrid; terrain falls back to standard | Standard, satellite, hybrid, terrain       | Standard, satellite, hybrid, terrain       |
+| Map types                  | Standard, muted standard, satellite, hybrid; terrain falls back to standard | Standard, satellite, hybrid, terrain; muted standard falls back to standard | Standard, satellite, hybrid, terrain; muted standard falls back to standard |
 | Gestures                   | Supported                                                   | Supported                                  | Supported                                  |
 | User location              | Supported; host app owns permission prompt                  | Supported; host app owns permission prompt | Supported; host app owns permission prompt |
 | Follow user location       | Supported                                                   | Supported                                  | Unsupported; debug builds log a warning    |
@@ -971,9 +1066,12 @@ An optional overlay field set to `null` - the way JSON data usually says "no val
 | GeoJSON overlays           | Supported (JS conversion)                                   | Supported (JS conversion)                  | Supported (JS conversion)                  |
 | Native POI press events    | Supported on iOS 16+                                        | Supported                                  | Supported                                  |
 | Native POI details         | Supported on iOS 18+ (callout, sheet, Open in Maps)         | Unsupported; taps stay event-only          | Unsupported; taps stay event-only          |
+| POI filter (`pointsOfInterest`) | By category; iOS 18 categories need iOS 18          | By Google POI group, via map styles; not with `googleMapId` | By Google POI group, via map styles; not with `googleMapId` |
 | Marker entering animation  | System + `fade`, `fade-scale`                               | System + `fade`; scale fallback            | System + `fade`; scale fallback            |
 | Cluster entering animation | System + `fade`, `fade-scale`                               | System + `fade`; scale fallback            | System + `fade`; scale fallback            |
 | Clustering                 | Supported                                                   | Supported                                  | Supported                                  |
+| Cluster badge style        | Supported                                                   | Supported                                  | Supported                                  |
+| Cluster press behavior     | `zoom`, `none`                                              | `zoom`, `none`                             | `zoom`, `none`                             |
 | Custom styles              | Curated subset on iOS 16+                                   | Google Maps JSON styles                    | Google Maps JSON styles                    |
 | Google Map ID              | Unsupported                                                 | Supported                                  | Supported                                  |
 
@@ -1000,12 +1098,14 @@ An optional overlay field set to `null` - the way JSON data usually says "no val
 | `Region`                     | Center + span                                         |
 | `RegionChangeDetails`        | `{ isGesture }` context for a region change           |
 | `Camera`                     | Position, zoom, heading, pitch                        |
-| `MapType`                    | `'standard' \| 'satellite' \| 'hybrid' \| 'terrain'`  |
+| `MapType`                    | `'standard' \| 'mutedStandard' \| 'satellite' \| 'hybrid' \| 'terrain'` |
 | `MapProvider`                | `'apple' \| 'google' \| 'openstreetmap' \| 'mapbox'`  |
 | `PoiPressEvent`              | Provider-discriminated native POI press payload       |
 | `ApplePoiPressEvent`         | Apple Maps POI payload with category                  |
 | `GooglePoiPressEvent`        | Google Maps POI payload with place ID                 |
 | `ApplePoiCategory`           | Known MapKit POI categories plus `unknown`            |
+| `PoiCategory`                | `ApplePoiCategory` without `unknown`, for `pointsOfInterest` |
+| `PointsOfInterest`           | `'all' \| 'none' \| { include } \| { exclude }` POI filter |
 | `ApplePoiDetailPresentation` | `'automatic' \| 'callout' \| 'sheet' \| 'openInMaps'` |
 | `MapViewRef`                 | Imperative handle for the camera and screen points    |
 | `MapViewProps`               | Props for `MapView`                                   |
@@ -1018,6 +1118,7 @@ An optional overlay field set to `null` - the way JSON data usually says "no val
 | `MarkerImage`                | Resolved marker image descriptor                      |
 | `MarkerAnchor`               | Anchor point on marker image (0..1)                   |
 | `MarkerPoint`                | Point offset in dp                                    |
+| `ClusterStyle`               | Cluster badge colors, border and image                |
 | `OverlayEnteringAnimation`   | Marker / marker-cluster entering animation config     |
 | `PolylineProps`              | Props for `Polyline`                                  |
 | `PolygonProps`               | Props for `Polygon`                                   |

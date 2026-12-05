@@ -40,6 +40,7 @@ import Animated, {
 import {
   MapView,
   type ApplePoiDetailPresentation,
+  type ClusterPressBehavior,
   type Coordinate,
   type EdgePadding,
   type MapProvider,
@@ -53,16 +54,30 @@ import {
 import {
   APPLE_POI_DETAILS_DEFAULT_PRESENTATION,
   APPLE_POI_DETAILS_SCENARIO_ID,
+  CAMERA_TIMING_SCENARIO_ID,
+  CLUSTER_STYLE_OPTIONS,
+  type ClusterStyleOption,
   MAP_SCENARIOS,
   type MapScenario,
   createApplePoiDetailsScenario,
   createCustomMarkerImagesScenario,
   createScenarioOverlayProps,
   CUSTOM_MARKER_IMAGES_SCENARIO_ID,
+  createQuietMapScenario,
   nextApplePoiDetailPresentation,
+  nextQuietMapPointsOfInterestIndex,
+  pointsOfInterestLabel,
+  QUIET_MAP_DEFAULT_POINTS_OF_INTEREST_INDEX,
+  QUIET_MAP_SCENARIO_ID,
 } from './examples';
 
-const MAP_TYPES: MapType[] = ['standard', 'satellite', 'hybrid'];
+const MAP_TYPES: MapType[] = [
+  'standard',
+  'mutedStandard',
+  'satellite',
+  'hybrid',
+];
+const CAMERA_TIMING_DURATIONS = [250, 2000];
 type SupportedExampleProvider = Extract<MapProvider, 'apple' | 'google'>;
 type AnimationOptionId = 'system' | 'fade' | 'fade-scale' | 'none';
 
@@ -115,6 +130,7 @@ function getSupportedMapProviders(): SupportedExampleProvider[] {
 
 const MAP_TYPE_LABELS: Record<MapType, string> = {
   standard: 'Standard',
+  mutedStandard: 'Muted',
   satellite: 'Satellite',
   hybrid: 'Hybrid',
   terrain: 'Terrain',
@@ -317,7 +333,14 @@ type ScenarioDockProps = {
   customMarkerFlat: boolean;
   onCycleCustomMarkerRotation: () => void;
   onToggleCustomMarkerFlat: () => void;
+  clusterStyleLabel: string;
+  onCycleClusterStyle: () => void;
   onCycleApplePoiDetailMode: () => void;
+  onCyclePointsOfInterest: () => void;
+  clusterPressBehavior: ClusterPressBehavior;
+  onToggleClusterPressBehavior: () => void;
+  onTimeAnimateCamera: (duration: number) => void;
+  onTimeDefaultFit: () => void;
 };
 
 const ScenarioDock = memo(function ScenarioDock({
@@ -340,10 +363,18 @@ const ScenarioDock = memo(function ScenarioDock({
   customMarkerFlat,
   onCycleCustomMarkerRotation,
   onToggleCustomMarkerFlat,
+  clusterStyleLabel,
+  onCycleClusterStyle,
   onCycleApplePoiDetailMode,
+  onCyclePointsOfInterest,
+  clusterPressBehavior,
+  onToggleClusterPressBehavior,
+  onTimeAnimateCamera,
+  onTimeDefaultFit,
 }: ScenarioDockProps) {
   const applePoiDetailPresentation =
     scenario.advanced?.applePoiDetailPresentation;
+  const pointsOfInterest = scenario.advanced?.pointsOfInterest;
   const chevronRotation = useSharedValue(0);
 
   useEffect(() => {
@@ -483,6 +514,42 @@ const ScenarioDock = memo(function ScenarioDock({
             </View>
           ) : null}
 
+          {scenario.advanced?.clusteringEnabled === true ? (
+            <View style={styles.actionRow}>
+              <ScalePressable
+                onPress={onCycleClusterStyle}
+                style={[styles.actionButton, styles.actionButtonAccent]}
+              >
+                <Text style={styles.actionButtonIcon}>◍</Text>
+                <Text style={styles.actionButtonText}>
+                  Clusters · {clusterStyleLabel}
+                </Text>
+              </ScalePressable>
+            </View>
+          ) : null}
+
+          {scenario.id === CAMERA_TIMING_SCENARIO_ID ? (
+            <View style={styles.actionRow}>
+              {CAMERA_TIMING_DURATIONS.map((duration) => (
+                <ScalePressable
+                  key={duration}
+                  onPress={() => onTimeAnimateCamera(duration)}
+                  style={styles.actionButton}
+                >
+                  <Text style={styles.actionButtonIcon}>↻</Text>
+                  <Text style={styles.actionButtonText}>{duration} ms</Text>
+                </ScalePressable>
+              ))}
+              <ScalePressable
+                onPress={onTimeDefaultFit}
+                style={[styles.actionButton, styles.actionButtonAccent]}
+              >
+                <Text style={styles.actionButtonIcon}>⤢</Text>
+                <Text style={styles.actionButtonText}>Fit</Text>
+              </ScalePressable>
+            </View>
+          ) : null}
+
           {applePoiDetailPresentation != null ? (
             <View style={styles.actionRow}>
               <ScalePressable
@@ -492,6 +559,36 @@ const ScenarioDock = memo(function ScenarioDock({
                 <Text style={styles.actionButtonIcon}>◉</Text>
                 <Text style={styles.actionButtonText}>
                   POI · {applePoiDetailPresentation}
+                </Text>
+              </ScalePressable>
+            </View>
+          ) : null}
+
+          {pointsOfInterest != null ? (
+            <View style={styles.actionRow}>
+              <ScalePressable
+                onPress={onCyclePointsOfInterest}
+                style={[styles.actionButton, styles.actionButtonAccent]}
+              >
+                <Text style={styles.actionButtonIcon}>◌</Text>
+                <Text style={styles.actionButtonText}>
+                  POIs · {pointsOfInterestLabel(pointsOfInterest)}
+                </Text>
+              </ScalePressable>
+            </View>
+          ) : null}
+
+          {scenario.advanced?.clusteringEnabled ? (
+            <View style={styles.actionRow}>
+              <ScalePressable
+                onPress={onToggleClusterPressBehavior}
+                accessibilityRole="button"
+                accessibilityLabel={`Cluster press: ${clusterPressBehavior}`}
+                style={[styles.actionButton, styles.actionButtonAccent]}
+              >
+                <Text style={styles.actionButtonIcon}>⊕</Text>
+                <Text style={styles.actionButtonText}>
+                  Cluster press · {clusterPressBehavior}
                 </Text>
               </ScalePressable>
             </View>
@@ -596,6 +693,8 @@ type MapSceneProps = {
   mapType: MapType;
   mapPadding?: EdgePadding;
   animationOption: AnimationOption;
+  clusterStyleOption: ClusterStyleOption;
+  clusterPressBehavior: ClusterPressBehavior;
   onMapReady: () => void;
   onMountFitResult: (result: string) => void;
   onClusterPress: (markerIds: string[], coordinate: Coordinate) => void;
@@ -619,6 +718,8 @@ const MapScene = memo(function MapScene({
   mapType,
   mapPadding,
   animationOption,
+  clusterStyleOption,
+  clusterPressBehavior,
   onMapReady,
   onMountFitResult,
   onClusterPress,
@@ -643,15 +744,18 @@ const MapScene = memo(function MapScene({
     mapType,
     region: scenario.region,
     clusteringEnabled: scenario.advanced?.clusteringEnabled,
+    clusterPressBehavior,
     showsUserLocation: scenario.advanced?.showsUserLocation,
     followsUserLocation: scenario.advanced?.followsUserLocation,
     showsCompass: scenario.advanced?.showsCompass,
     customMapStyle: scenario.advanced?.customMapStyle,
+    pointsOfInterest: scenario.advanced?.pointsOfInterest,
     mapPadding,
     markerEnteringAnimation: animationOption.value,
     clusterEnteringAnimation: scenario.advanced?.clusteringEnabled
       ? animationOption.value
       : undefined,
+    clusterStyle: clusterStyleOption.value,
     ...createScenarioOverlayProps(
       scenario,
       onMarkerPress,
@@ -760,10 +864,19 @@ export default function App() {
   const [dockExpanded, setDockExpanded] = useState(false);
   const [customMarkerRotation, setCustomMarkerRotation] = useState(45);
   const [customMarkerFlat, setCustomMarkerFlat] = useState(true);
+  const [clusterStyleIndex, setClusterStyleIndex] = useState(0);
+  const [selectedCustomMarkerId, setSelectedCustomMarkerId] = useState<
+    string | null
+  >(null);
+  const [clusterPressBehavior, setClusterPressBehavior] =
+    useState<ClusterPressBehavior>('zoom');
   const [applePoiDetailPresentation, setApplePoiDetailPresentation] =
     useState<ApplePoiDetailPresentation>(
       APPLE_POI_DETAILS_DEFAULT_PRESENTATION,
     );
+  const [pointsOfInterestIndex, setPointsOfInterestIndex] = useState(
+    QUIET_MAP_DEFAULT_POINTS_OF_INTEREST_INDEX,
+  );
 
   const baseScenario = MAP_SCENARIOS[scenarioIndex];
   const scenario = useMemo(() => {
@@ -772,9 +885,12 @@ export default function App() {
         return createCustomMarkerImagesScenario({
           rotation: customMarkerRotation,
           flat: customMarkerFlat,
+          selectedMarkerId: selectedCustomMarkerId,
         });
       case APPLE_POI_DETAILS_SCENARIO_ID:
         return createApplePoiDetailsScenario(applePoiDetailPresentation);
+      case QUIET_MAP_SCENARIO_ID:
+        return createQuietMapScenario(pointsOfInterestIndex);
       default:
         return baseScenario;
     }
@@ -782,10 +898,13 @@ export default function App() {
     baseScenario,
     customMarkerRotation,
     customMarkerFlat,
+    selectedCustomMarkerId,
     applePoiDetailPresentation,
+    pointsOfInterestIndex,
   ]);
   const provider = SUPPORTED_MAP_PROVIDERS[providerIndex] ?? 'google';
   const animationOption = ANIMATION_OPTIONS[animationOptionIndex];
+  const clusterStyleOption = CLUSTER_STYLE_OPTIONS[clusterStyleIndex];
   const showsScale = scenario.advanced?.showsScale === true;
   const showsCompass = scenario.advanced?.showsCompass === true;
   const mapPadding = useMemo(
@@ -810,6 +929,77 @@ export default function App() {
       )
       ?.catch(() => {});
   }, [scenario]);
+
+  // A timing promise settles after the scene changed when the old map is
+  // released; its result belongs to that scene, not the one on screen.
+  const sceneKey = mapSceneKey(scenario, animationOption, provider);
+  const sceneKeyRef = useRef(sceneKey);
+  useEffect(() => {
+    sceneKeyRef.current = sceneKey;
+  }, [sceneKey]);
+  const timeCameraPromise = useCallback(
+    (label: string, move: () => Promise<void> | undefined) => {
+      const startedIn = sceneKeyRef.current;
+      const startedAt = Date.now();
+      const report = (result: string) => {
+        if (sceneKeyRef.current === startedIn) {
+          setStatus(`${label} · ${result}`);
+        }
+      };
+      move()
+        ?.then(() => report(`${Date.now() - startedAt} ms`))
+        .catch((error: unknown) => report(String(error)));
+    },
+    [],
+  );
+
+  const handleTimeAnimateCamera = useCallback(
+    async (duration: number) => {
+      // Zoom away from wherever the camera is, so every press moves the map
+      // and no other button can turn it into a no-op.
+      const map = mapRef.current;
+      const startedIn = sceneKeyRef.current;
+      if (map == null) {
+        return;
+      }
+      let camera;
+      try {
+        camera = await map.getCamera();
+      } catch {
+        return;
+      }
+      // The scene may have changed while the camera was read; the replacement
+      // map must not be moved to the old scenario.
+      if (mapRef.current !== map || sceneKeyRef.current !== startedIn) {
+        return;
+      }
+      timeCameraPromise(`animateCamera ${duration} ms`, () =>
+        map.animateCamera(
+          {
+            center: {
+              latitude: scenario.region.latitude,
+              longitude: scenario.region.longitude,
+            },
+            zoom: (camera.zoom ?? 0) >= 11 ? 9 : 13,
+            heading: 0,
+            pitch: 0,
+          },
+          duration,
+        ),
+      );
+    },
+    [scenario, timeCameraPromise],
+  );
+
+  const handleTimeDefaultFit = useCallback(() => {
+    // No `animated` argument: the call under test is the default.
+    timeCameraPromise('fitToCoordinates', () =>
+      mapRef.current?.fitToCoordinates(
+        (scenario.markers ?? []).map((marker) => marker.coordinate),
+        mapPadding,
+      ),
+    );
+  }, [scenario, mapPadding, timeCameraPromise]);
 
   const handleGetCamera = useCallback(async () => {
     try {
@@ -838,6 +1028,18 @@ export default function App() {
     setCustomMarkerFlat((current) => !current);
   }, []);
 
+  const cycleClusterStyle = useCallback(() => {
+    setClusterStyleIndex(
+      (current) => (current + 1) % CLUSTER_STYLE_OPTIONS.length,
+    );
+  }, []);
+
+  const toggleClusterPressBehavior = useCallback(() => {
+    const next = clusterPressBehavior === 'zoom' ? 'none' : 'zoom';
+    setClusterPressBehavior(next);
+    setStatus(`Cluster press · ${next}`);
+  }, [clusterPressBehavior]);
+
   const cycleApplePoiDetailMode = useCallback(() => {
     const next = nextApplePoiDetailPresentation(applePoiDetailPresentation);
     setApplePoiDetailPresentation(next);
@@ -847,6 +1049,10 @@ export default function App() {
         : 'POI details · Apple Maps only',
     );
   }, [applePoiDetailPresentation, provider]);
+
+  const cyclePointsOfInterest = useCallback(() => {
+    setPointsOfInterestIndex(nextQuietMapPointsOfInterestIndex);
+  }, []);
 
   const cycleProvider = useCallback(() => {
     // Keep the updater pure: React may run it twice, so status and ready are
@@ -870,6 +1076,10 @@ export default function App() {
       setScenarioIndex(index);
       setMapReady(false);
       setStatus(MAP_SCENARIOS[index].name);
+      const scenarioMapType = MAP_SCENARIOS[index].advanced?.mapType;
+      if (scenarioMapType != null && MAP_TYPES.includes(scenarioMapType)) {
+        setMapTypeIndex(MAP_TYPES.indexOf(scenarioMapType));
+      }
     },
     [scenarioIndex],
   );
@@ -896,6 +1106,7 @@ export default function App() {
 
   const handleMarkerPress = useCallback((id: string) => {
     setStatus(`Marker · ${id}`);
+    setSelectedCustomMarkerId((current) => (current === id ? null : id));
   }, []);
 
   const handleMarkerDragEnd = useCallback(
@@ -913,8 +1124,10 @@ export default function App() {
 
   const handleClusterPress = useCallback(
     (markerIds: string[], coordinate: Coordinate) => {
+      const shownIds = markerIds.slice(0, 3).join(', ');
+      const moreIds = markerIds.length > 3 ? ', …' : '';
       setStatus(
-        `Cluster (${markerIds.length}) · ${coordinate.latitude.toFixed(4)}, ${coordinate.longitude.toFixed(4)}`,
+        `Cluster (${markerIds.length}) · ${shownIds}${moreIds} · ${coordinate.latitude.toFixed(4)}, ${coordinate.longitude.toFixed(4)}`,
       );
     },
     [],
@@ -968,30 +1181,39 @@ export default function App() {
     );
   }, []);
 
+  // The camera timing results are the point of that scenario; do not bury them.
+  const reportsRegionChanges = scenario.id !== CAMERA_TIMING_SCENARIO_ID;
+
   const handleRegionChange = useCallback(
     (region: Region, details: RegionChangeDetails) => {
-      setStatus(`Region start · ${regionLabel(region, details)}`);
+      if (reportsRegionChanges) {
+        setStatus(`Region start · ${regionLabel(region, details)}`);
+      }
     },
-    [],
+    [reportsRegionChanges],
   );
 
   const handleRegionChangeComplete = useCallback(
     (region: Region, details: RegionChangeDetails) => {
-      setStatus(`Region complete · ${regionLabel(region, details)}`);
+      if (reportsRegionChanges) {
+        setStatus(`Region complete · ${regionLabel(region, details)}`);
+      }
     },
-    [],
+    [reportsRegionChanges],
   );
 
   return (
     <View style={styles.container}>
       <MapScene
         ref={mapRef}
-        key={mapSceneKey(scenario, animationOption, provider)}
+        key={sceneKey}
         scenario={scenario}
         provider={provider}
         mapType={MAP_TYPES[mapTypeIndex]}
         mapPadding={mapPadding}
         animationOption={animationOption}
+        clusterStyleOption={clusterStyleOption}
+        clusterPressBehavior={clusterPressBehavior}
         onMapReady={handleMapReady}
         onMountFitResult={handleMountFitResult}
         onClusterPress={handleClusterPress}
@@ -1032,7 +1254,14 @@ export default function App() {
         customMarkerFlat={customMarkerFlat}
         onCycleCustomMarkerRotation={cycleCustomMarkerRotation}
         onToggleCustomMarkerFlat={toggleCustomMarkerFlat}
+        clusterStyleLabel={clusterStyleOption.label}
+        onCycleClusterStyle={cycleClusterStyle}
         onCycleApplePoiDetailMode={cycleApplePoiDetailMode}
+        onCyclePointsOfInterest={cyclePointsOfInterest}
+        clusterPressBehavior={clusterPressBehavior}
+        onToggleClusterPressBehavior={toggleClusterPressBehavior}
+        onTimeAnimateCamera={handleTimeAnimateCamera}
+        onTimeDefaultFit={handleTimeDefaultFit}
       />
       <StatusBar style="light" />
     </View>

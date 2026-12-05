@@ -9,8 +9,14 @@ export type MarkerImageOrigin = 'bundled' | 'remote';
 
 export interface MarkerImage {
   uri: string;
+  /** Display width in dp. Used only together with `height`; both win over `scale`. */
   width?: number;
+  /** Display height in dp. Used only together with `width`; both win over `scale`. */
   height?: number;
+  /**
+   * Pixels per dp of the bitmap, e.g. `2` for an `@2x` image. Without `width`/`height`, the
+   * image draws at its pixel size divided by `scale`.
+   */
   scale?: number;
 
   /** Absent means user-supplied — the Android remote host policy applies. */
@@ -18,6 +24,18 @@ export interface MarkerImage {
 }
 
 export type MarkerImageSource = number | MarkerImage;
+
+/**
+ * Serialized `clusterStyle` passed to the native map view. Colors are hex strings, the same as
+ * every other color the library passes; `image` has been through `resolveMarkerImage`.
+ */
+export interface ClusterStyleDescriptor {
+  backgroundColor?: string;
+  textColor?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  image?: MarkerImage;
+}
 
 /** Anchor point on the marker image (0..1). */
 export interface MarkerAnchor {

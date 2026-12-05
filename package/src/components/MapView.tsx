@@ -13,6 +13,11 @@ import { useMapViewCommands } from '../hooks/useMapViewCommands';
 import { useNitroCallback } from '../hooks/useNitroCallback';
 import { useStableCameraProps } from '../hooks/useStableCameraProps';
 import { useStableValue } from '../hooks/useStableValue';
+import {
+  pointsOfInterestEqual,
+  resolveGoogleMapStyle,
+  toApplePoiFilter,
+} from '../mapStyle/pointsOfInterest';
 import { NativeMapView } from '../native/MapViewNative';
 import type {
   MapView as NativeMapViewHybrid,
@@ -27,6 +32,7 @@ import {
 } from '../overlays/collectMarkerView';
 import {
   circleListsEqual,
+  clusterStylesEqual,
   enteringAnimationsEqual,
   markerListsEqual,
   polygonListsEqual,
@@ -37,6 +43,7 @@ import {
   clusterMemberCoordinates,
   markerViewRenderStatesEqual,
 } from '../overlays/markerViewRenderState';
+import { normalizeClusterStyle } from '../overlays/normalizeClusterStyle';
 import { normalizeMarkerDescriptors } from '../overlays/normalizeMarkerDescriptors';
 import type { CollectedMarkerView } from '../overlays/overlayCollect';
 import { warnOverlay } from '../overlays/warnOverlay';
@@ -113,11 +120,14 @@ export function MapView({
   showsScale,
   applePoiDetailPresentation,
   customMapStyle,
+  pointsOfInterest: pointsOfInterestProp,
   clusteringEnabled,
   renderCluster,
+  clusterPressBehavior,
   mapPadding,
   markerEnteringAnimation,
   clusterEnteringAnimation,
+  clusterStyle: clusterStyleProp,
   markers: markersProp,
   polylines: polylinesProp,
   polygons: polygonsProp,
@@ -208,7 +218,30 @@ export function MapView({
     normalizeEnteringAnimation(clusterEnteringAnimation),
     enteringAnimationsEqual,
   );
+  const clusterStyle = useStableValue(
+    normalizeClusterStyle(clusterStyleProp),
+    clusterStylesEqual,
+  );
   const cameraProps = useStableCameraProps({ region, camera, mapPadding });
+  // MapKit filters POIs natively; Google Maps reads them from its style JSON.
+  const pointsOfInterest = useStableValue(
+    pointsOfInterestProp,
+    pointsOfInterestEqual,
+  );
+  const applePoiFilter = useMemo(
+    () =>
+      resolvedProvider === 'apple'
+        ? toApplePoiFilter(pointsOfInterest)
+        : undefined,
+    [resolvedProvider, pointsOfInterest],
+  );
+  const mapStyle = useMemo(
+    () =>
+      resolvedProvider === 'google'
+        ? resolveGoogleMapStyle(pointsOfInterest, customMapStyle, googleMapId)
+        : customMapStyle,
+    [resolvedProvider, pointsOfInterest, customMapStyle, googleMapId],
+  );
 
   const hasMarkerPress =
     onMarkerPressProp != null || hasCollectedMarkerPress;
@@ -492,13 +525,16 @@ export function MapView({
       showsCompass={showsCompass}
       showsScale={showsScale}
       applePoiDetailPresentation={applePoiDetailPresentation}
-      customMapStyle={customMapStyle}
+      customMapStyle={mapStyle}
+      applePoiFilter={applePoiFilter}
       clusteringEnabled={clusteringEnabled}
       customClusterViews={renderCluster != null}
       onMarkerViewRenderState={onMarkerViewRenderStateCallback}
+      clusterPressBehavior={clusterPressBehavior}
       mapPadding={cameraProps.mapPadding}
       markerEnteringAnimation={markerEntering}
       clusterEnteringAnimation={clusterEntering}
+      clusterStyle={clusterStyle}
       markers={markers}
       polylines={polylines}
       polygons={polygons}

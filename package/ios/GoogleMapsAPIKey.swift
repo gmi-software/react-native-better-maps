@@ -25,7 +25,7 @@ enum GoogleMapsAPIKey {
 }
 #endif
 
-enum MapProviderConfigurationError: LocalizedError {
+enum MapProviderConfigurationError: LocalizedError, CustomStringConvertible {
   case missingGoogleMapsIosApiKey
   case googleMapsSdkNotLinked
   case unsupportedIOSProvider(MapProvider)
@@ -38,7 +38,11 @@ enum MapProviderConfigurationError: LocalizedError {
       return
         "react-native-better-maps: provider=\"google\" on iOS requires the Google Maps SDK to be linked. Configure iosGoogleMapsApiKey or googleMapsApiKey in the config plugin, or set betterMaps.iosGoogleProvider=true in Podfile.properties.json, then run pod install."
     case .unsupportedIOSProvider(let provider):
-      return "Map provider \"\(provider)\" is not supported on iOS."
+      return "Map provider \"\(provider.stringValue)\" is not supported on iOS."
     }
+  }
+
+  var description: String {
+    errorDescription ?? "Map provider configuration failed."
   }
 }

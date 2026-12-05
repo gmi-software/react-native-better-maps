@@ -61,10 +61,14 @@ internal class MapOverlayController(
   private var liveRefreshRunnable: Runnable? = null
   private var lastLiveRefreshMs: Long = 0L
   private var computeExecutor = Executors.newSingleThreadExecutor()
-  private val iconFactory = ClusterIconFactory(density)
+  private val iconFactory =
+    ClusterIconFactory(density, markerIconFactory).apply {
+      onChange = { refreshClusterIcons() }
+    }
 
   var markerEnteringAnimation: OverlayEnteringAnimationDescriptor? = null
   var clusterEnteringAnimation: OverlayEnteringAnimationDescriptor? = null
+  var clusterPressBehavior: ClusterPressBehavior? = null
 
   fun setGoogleMap(map: GoogleMap?) {
     googleMap = map
@@ -97,7 +101,19 @@ internal class MapOverlayController(
     }
   }
 
+  fun setClusterStyle(style: ClusterStyleDescriptor?) {
+    iconFactory.setStyle(style)
+  }
+
+  /** Redraws the clusters on the map in place. */
+  private fun refreshClusterIcons() {
+    for ((key, cluster) in clusterByKey) {
+      markers[key]?.setIcon(iconFactory.icon(cluster.count))
+    }
+  }
+
   fun setClusteringEnabled(enabled: Boolean) {
+    iconFactory.clusteringEnabled = enabled
     if (renderState.setClusteringEnabled(enabled)) {
       reapplyMarkers()
     }
@@ -630,9 +646,14 @@ internal class MapOverlayController(
           longitude = cluster.position.longitude,
         ),
       )
-      googleMap?.animateCamera(
-        CameraUpdateFactory.newLatLngBounds(cluster.bounds, (72 * density).toInt()),
-      )
+      if (clusterPressBehavior != ClusterPressBehavior.NONE) {
+        googleMap?.animateCamera(
+          CameraUpdateFactory.newLatLngBounds(
+            cluster.bounds.expandedForClusterZoom(),
+            (72 * density).toInt(),
+          ),
+        )
+      }
       return true
     }
 

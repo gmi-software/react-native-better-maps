@@ -116,6 +116,11 @@ final class HybridMapView: HybridMapViewSpec {
     set { setBackedOnMain(newValue, store: \.customMapStyle) { $0.customMapStyle = $1 } }
   }
 
+  var applePoiFilter: NativePoiFilter? {
+    get { getBacked(\.applePoiFilter) }
+    set { setBackedOnMain(newValue, store: \.applePoiFilter) { $0.applePoiFilter = $1 } }
+  }
+
   var googleMapId: String? {
     get { getBacked(\.googleMapId) }
     set { withStateLock { self._state.googleMapId = newValue } }
@@ -144,6 +149,13 @@ final class HybridMapView: HybridMapViewSpec {
     }
   }
 
+  var clusterPressBehavior: ClusterPressBehavior? {
+    get { getBacked(\.clusterPressBehavior) }
+    set {
+      setBackedOnMain(newValue, store: \.clusterPressBehavior) { $0.clusterPressBehavior = $1 }
+    }
+  }
+
   var mapPadding: EdgePadding? {
     get { getBacked(\.mapPadding) }
     set { setBackedOnMain(newValue, store: \.mapPadding) { $0.mapPadding = $1 } }
@@ -165,6 +177,11 @@ final class HybridMapView: HybridMapViewSpec {
         $0.clusterEnteringAnimation = $1
       }
     }
+  }
+
+  var clusterStyle: ClusterStyleDescriptor? {
+    get { getBacked(\.clusterStyle) }
+    set { setBackedOnMain(newValue, store: \.clusterStyle) { $0.clusterStyle = $1 } }
   }
 
   var onRegionChange: ((Region, RegionChangeDetails) -> Void)? {
@@ -262,15 +279,14 @@ final class HybridMapView: HybridMapViewSpec {
   }
 
   func animateCamera(camera: Camera, duration: Double?) throws -> Promise<Void> {
-    // Milliseconds from JS, seconds for UIKit and Core Animation.
-    let seconds = duration.map { $0 / 1000 }
+    let seconds = cameraAnimationSeconds(fromMilliseconds: duration)
     return promiseOnMain {
       try $0.animateCamera(camera: camera, duration: seconds)
     }
   }
 
   func animateToRegion(region: Region, duration: Double?) throws -> Promise<Void> {
-    let seconds = duration.map { $0 / 1000 }
+    let seconds = cameraAnimationSeconds(fromMilliseconds: duration)
     return promiseOnMain {
       try $0.animateToRegion(region: region, duration: seconds)
     }

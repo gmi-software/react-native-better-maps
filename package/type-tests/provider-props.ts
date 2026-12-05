@@ -2,6 +2,7 @@ import type {
   ApplePoiCategory,
   MapViewProps,
   MapViewPropsForProvider,
+  PoiCategory,
   Region,
 } from '../src';
 
@@ -12,6 +13,13 @@ export const appleProps: MapViewPropsForProvider<'apple'> = {
   clusteringEnabled: true,
   markerEnteringAnimation: { preset: 'fade-scale', duration: 180 },
   clusterEnteringAnimation: 'system',
+  clusterStyle: {
+    backgroundColor: '#E30613',
+    textColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
+    borderWidth: 2,
+  },
+  clusterPressBehavior: 'none',
   onPoiPress: (event) => {
     event.category satisfies ApplePoiCategory;
     // @ts-expect-error Apple POI events do not include Google place IDs.
@@ -25,6 +33,8 @@ export const googleProps: MapViewPropsForProvider<'google'> = {
   customMapStyle: '[]',
   clusteringEnabled: true,
   clusterEnteringAnimation: false,
+  clusterStyle: { image: 1 },
+  clusterPressBehavior: 'zoom',
   onPoiPress: (event) => {
     event.placeId satisfies string;
     // @ts-expect-error Google POI events do not include Apple categories.
@@ -37,6 +47,7 @@ export const defaultProviderProps: MapViewProps = {
   applePoiDetailPresentation: 'sheet',
   customMapStyle: '[]',
   markerEnteringAnimation: false,
+  clusterStyle: { image: { uri: 'https://example.com/badge.png' } },
   onPoiPress: (event) => {
     if (event.provider === 'google') {
       event.placeId satisfies string;
@@ -100,6 +111,27 @@ export const openStreetMapClusterAnimationProps: MapViewPropsForProvider<'openst
     clusterEnteringAnimation: { preset: 'fade' },
   };
 
+export const openStreetMapClusterStyleProps: MapViewPropsForProvider<'openstreetmap'> =
+  {
+    provider: 'openstreetmap',
+    // @ts-expect-error Planned OpenStreetMap support has no cluster badge to style yet.
+    clusterStyle: { backgroundColor: '#E30613' },
+  };
+
+export const invalidClusterPressBehaviorProps: MapViewPropsForProvider<'apple'> =
+  {
+    provider: 'apple',
+    // @ts-expect-error Only 'zoom' and 'none' are cluster press behaviors.
+    clusterPressBehavior: 'select',
+  };
+
+export const mapboxClusterPressBehaviorProps: MapViewPropsForProvider<'mapbox'> =
+  {
+    provider: 'mapbox',
+    // @ts-expect-error Planned Mapbox support has no clustering capability yet.
+    clusterPressBehavior: 'none',
+  };
+
 export const openStreetMapPoiPressProps: MapViewPropsForProvider<'openstreetmap'> =
   {
     provider: 'openstreetmap',
@@ -111,6 +143,19 @@ export const mapboxClusterAnimationProps: MapViewPropsForProvider<'mapbox'> = {
   provider: 'mapbox',
   // @ts-expect-error Planned Mapbox support has no cluster animation capability yet.
   clusterEnteringAnimation: { preset: 'fade' },
+};
+
+export const mapboxClusterStyleProps: MapViewPropsForProvider<'mapbox'> = {
+  provider: 'mapbox',
+  // @ts-expect-error Planned Mapbox support has no cluster badge to style yet.
+  clusterStyle: { backgroundColor: '#E30613' },
+};
+
+export const clusterStyleColorProps: MapViewProps = {
+  clusterStyle: {
+    // @ts-expect-error Cluster colors are hex strings, like every other color the library takes.
+    backgroundColor: 0xe30613ff,
+  },
 };
 
 export const mapboxPoiPressProps: MapViewPropsForProvider<'mapbox'> = {
@@ -136,4 +181,43 @@ export const mapboxApplePoiDetailProps: MapViewPropsForProvider<'mapbox'> = {
   provider: 'mapbox',
   // @ts-expect-error Planned Mapbox support has no native POI detail surface.
   applePoiDetailPresentation: 'callout',
+};
+
+export const applePointsOfInterestProps: MapViewPropsForProvider<'apple'> = {
+  provider: 'apple',
+  mapType: 'mutedStandard',
+  pointsOfInterest: { exclude: ['restaurant', 'store'] },
+};
+
+export const googlePointsOfInterestProps: MapViewPropsForProvider<'google'> = {
+  provider: 'google',
+  mapType: 'mutedStandard',
+  pointsOfInterest: 'none',
+};
+
+export const defaultProviderPointsOfInterestProps: MapViewProps = {
+  pointsOfInterest: { include: ['park', 'museum'] satisfies PoiCategory[] },
+};
+
+export const unknownPoiCategoryProps: MapViewProps = {
+  // @ts-expect-error `unknown` only describes POI press events, not a category to filter by.
+  pointsOfInterest: { include: ['unknown'] },
+};
+
+export const includeAndExcludePoiProps: MapViewProps = {
+  // @ts-expect-error A POI filter either includes or excludes categories, not both.
+  pointsOfInterest: { include: ['park'], exclude: ['store'] },
+};
+
+export const openStreetMapPointsOfInterestProps: MapViewPropsForProvider<'openstreetmap'> =
+  {
+    provider: 'openstreetmap',
+    // @ts-expect-error Planned OpenStreetMap support has no POI filter yet.
+    pointsOfInterest: 'none',
+  };
+
+export const mapboxPointsOfInterestProps: MapViewPropsForProvider<'mapbox'> = {
+  provider: 'mapbox',
+  // @ts-expect-error Planned Mapbox support has no POI filter yet.
+  pointsOfInterest: 'none',
 };

@@ -36,6 +36,14 @@ let package = Package(
       name: "NitroMapsRemoteImagePolicy",
       path: "RemoteImagePolicy"
     ),
+    .target(
+      name: "NitroMapsMarkerImageSize",
+      path: "MarkerImageSize"
+    ),
+    .target(
+      name: "NitroMapsPoiFilter",
+      path: "PoiFilter"
+    ),
     .testTarget(
       name: "NitroMapsCameraTests",
       dependencies: ["NitroMapsCamera"],
@@ -71,6 +79,16 @@ let package = Package(
       name: "NitroMapsRemoteImagePolicyTests",
       dependencies: ["NitroMapsRemoteImagePolicy"],
       path: "Tests/RemoteImagePolicy"
+    ),
+    .testTarget(
+      name: "NitroMapsMarkerImageSizeTests",
+      dependencies: ["NitroMapsMarkerImageSize"],
+      path: "Tests/MarkerImageSize"
+    ),
+    .testTarget(
+      name: "NitroMapsPoiFilterTests",
+      dependencies: ["NitroMapsPoiFilter"],
+      path: "Tests/PoiFilter"
     ),
   ]
 )

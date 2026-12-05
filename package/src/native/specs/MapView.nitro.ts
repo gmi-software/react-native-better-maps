@@ -15,6 +15,7 @@ import type {
 } from '../../types/region';
 import type {
   CircleDescriptor,
+  ClusterStyleDescriptor,
   MarkerDescriptor,
   OverlayEnteringAnimationDescriptor,
   PolygonDescriptor,
@@ -100,10 +101,32 @@ export type ApplePoiCategory =
   | 'unknown';
 
 /**
+ * How the {@linkcode NativePoiFilter} treats its categories.
+ */
+export type PoiFilterMode = 'all' | 'none' | 'include' | 'exclude';
+
+/**
+ * The `pointsOfInterest` prop as MapKit gets it. `categories` is read only for
+ * `include` and `exclude`.
+ */
+export interface NativePoiFilter {
+  mode: PoiFilterMode;
+  categories: ApplePoiCategory[];
+}
+
+/**
  * Native MapKit presentation for a selected point of interest (iOS 18+).
  *
  * Mirrors the `MKSelectionAccessory.mapItemDetail(_:)` presentation styles.
  */
+/**
+ * What a press on a marker cluster does after `onClusterPress` fires.
+ *
+ * - `'zoom'` moves the camera to fit the cluster's markers.
+ * - `'none'` leaves the camera where it is.
+ */
+export type ClusterPressBehavior = 'zoom' | 'none';
+
 export type ApplePoiDetailPresentation =
   'automatic' | 'callout' | 'sheet' | 'openInMaps';
 
@@ -187,8 +210,17 @@ export interface MapViewProps extends HybridViewProps {
    */
   applePoiDetailPresentation?: ApplePoiDetailPresentation;
 
-  /** Custom map style as a JSON string (full support on Android; curated subset on iOS 16+). */
+  /**
+   * Custom map style as a JSON string (full support on Android; curated subset on iOS 16+).
+   * On Google Maps it already holds the rules generated for `pointsOfInterest`.
+   */
   customMapStyle?: string;
+
+  /**
+   * Points of interest MapKit shows (Apple MapKit only). Beats the POI rules
+   * read from `customMapStyle`. Omit to keep them.
+   */
+  applePoiFilter?: NativePoiFilter;
 
   /** Whether to cluster nearby markers. */
   clusteringEnabled?: boolean;
@@ -199,6 +231,9 @@ export interface MapViewProps extends HybridViewProps {
   /** Receives the displayed live marker set whenever it changes. */
   onMarkerViewRenderState?: (state: NativeMarkerViewRenderState) => void;
 
+  /** What a cluster press does after `onClusterPress` fires. Defaults to `'zoom'`. */
+  clusterPressBehavior?: ClusterPressBehavior;
+
   /** Padding applied to map edges, in density-independent pixels. */
   mapPadding?: EdgePadding;
 
@@ -207,6 +242,9 @@ export interface MapViewProps extends HybridViewProps {
 
   /** Entering animation for marker clusters. */
   clusterEnteringAnimation?: OverlayEnteringAnimationDescriptor;
+
+  /** How the cluster badge looks. */
+  clusterStyle?: ClusterStyleDescriptor;
 
   /** Called once when a region change begins, whoever started it. */
   onRegionChange?: (region: Region, details: RegionChangeDetails) => void;

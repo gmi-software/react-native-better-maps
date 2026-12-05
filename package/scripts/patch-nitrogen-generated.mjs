@@ -26,33 +26,6 @@ function replaceOnce(filePath, from, to) {
   writeFileSync(filePath, source.replace(from, to));
 }
 
-for (const name of ['MapView', 'MarkerView']) {
-  replaceOnce(
-    join(
-      packageDir,
-      `nitrogen/generated/shared/c++/views/Hybrid${name}Component.cpp`,
-    ),
-    `    const std::shared_ptr<const Hybrid${name}Props>& constProps = concreteShadowNode.getConcreteSharedProps();
-    const std::shared_ptr<Hybrid${name}Props>& props = std::const_pointer_cast<Hybrid${name}Props>(constProps);
-`,
-    `    auto constProps = std::static_pointer_cast<const Hybrid${name}Props>(concreteShadowNode.getProps());
-    auto props = std::const_pointer_cast<Hybrid${name}Props>(constProps);
-`,
-  );
-
-  replaceOnce(
-    join(
-      packageDir,
-      `nitrogen/generated/shared/c++/views/Hybrid${name}Component.hpp`,
-    ),
-    `  Hybrid${name}State(const Hybrid${name}State& /* previousState */, folly::dynamic /* data */) {}
-`,
-    `  Hybrid${name}State(const Hybrid${name}State& previousState, folly::dynamic /* data */):
-    _props(previousState.getProps()) {}
-`,
-  );
-}
-
 // A live marker is placed by a native transform that Yoga never sees. Its
 // shadow node reports the same translation, read from the projection registry
 // the native host publishes to, so `measure()` - and with it `Pressable`'s

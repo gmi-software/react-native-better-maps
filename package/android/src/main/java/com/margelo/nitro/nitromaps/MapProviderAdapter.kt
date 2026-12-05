@@ -28,9 +28,11 @@ interface MapProviderAdapter {
   var clusteringEnabled: Boolean?
   var customClusterViews: Boolean?
   var onMarkerViewRenderState: ((NativeMarkerViewRenderState) -> Unit)?
+  var clusterPressBehavior: ClusterPressBehavior?
   var mapPadding: EdgePadding?
   var markerEnteringAnimation: OverlayEnteringAnimationDescriptor?
   var clusterEnteringAnimation: OverlayEnteringAnimationDescriptor?
+  var clusterStyle: ClusterStyleDescriptor?
 
   var onRegionChange: ((region: Region, details: RegionChangeDetails) -> Unit)?
   var onRegionChangeComplete: ((region: Region, details: RegionChangeDetails) -> Unit)?

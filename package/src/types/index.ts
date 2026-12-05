@@ -10,6 +10,7 @@ export type {
 export type {
   ApplePoiCategory,
   ApplePoiDetailPresentation,
+  ClusterPressBehavior,
 } from '../native/specs/MapView.nitro';
 export type {
   ApplePoiPressEvent,
@@ -18,7 +19,9 @@ export type {
   MapType,
   MapViewProps,
   MapViewPropsForProvider,
+  PoiCategory,
   PoiPressEvent,
+  PointsOfInterest,
 } from './map';
 export type {
   MarkerAnchor,
@@ -27,6 +30,7 @@ export type {
   MarkerDescriptor,
   MarkerPoint,
   MarkerProps,
+  ClusterStyle,
   OverlayEnteringAnimation,
   OverlayEnteringAnimationConfig,
   OverlayEnteringAnimationPreset,

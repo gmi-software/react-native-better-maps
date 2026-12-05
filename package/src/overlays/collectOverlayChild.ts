@@ -109,6 +109,7 @@ const overlayCollectors: OverlayCollector[] = [
         coordinates: props.coordinates,
         strokeColor: props.strokeColor ?? undefined,
         strokeWidth: props.strokeWidth ?? undefined,
+        zIndex: props.zIndex ?? undefined,
         tappable: tappableFromPress(props.onPress, props.tappable),
       });
       state.registry.set(overlayCallbackKey(OverlayType.Polyline, id), {
@@ -133,9 +134,11 @@ const overlayCollectors: OverlayCollector[] = [
       state.polygons.push({
         id,
         coordinates: props.coordinates,
+        holes: props.holes ?? undefined,
         fillColor: props.fillColor ?? undefined,
         strokeColor: props.strokeColor ?? undefined,
         strokeWidth: props.strokeWidth ?? undefined,
+        zIndex: props.zIndex ?? undefined,
         tappable: tappableFromPress(props.onPress, props.tappable),
       });
       state.registry.set(overlayCallbackKey(OverlayType.Polygon, id), {

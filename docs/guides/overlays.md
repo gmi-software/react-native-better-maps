@@ -57,6 +57,15 @@ A polyline, polygon or circle reports taps only when it is tappable. A `<Polylin
 
 A tap on a shape that is not tappable passes through to the map and fires `onPress`.
 
+## Shape order and polygon holes
+
+`Polyline`, `Polygon` and `Circle` accept `zIndex`. On Google Maps it controls
+the order among shapes; it does not draw a shape above markers. Apple MapKit
+does not expose shape z-order, so `zIndex` has no effect there.
+
+`Polygon` accepts `holes`, an array of inner rings. Each ring cuts a hole out
+of the outer boundary in `coordinates`; use one `Coordinate[]` per hole.
+
 ## Re-renders
 
 Nitro compares view props by reference identity, so a prop rebuilt from unchanged data would still be re-serialized across JSI and re-applied to the native map. `MapView` guards against that on your behalf:

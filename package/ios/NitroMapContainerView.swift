@@ -21,6 +21,9 @@ final class NitroMapContainerView: UIView {
   private var markerHosts: [MarkerHost] = []
   private var lastTouchStartedOnMarker = false
   private weak var resolvedHostParent: UIView?
+  /// Whether `resolvedHostParent` is the view that owns the SDK's pan
+  /// recognizer, rather than the map view it fell back to.
+  private var foundGestureOwner = false
 
   /// Where the hosts are subviews: the SDK's gesture-owning view, else the map
   /// view, else this view while there is no map.
@@ -74,6 +77,9 @@ final class NitroMapContainerView: UIView {
       // Only MarkerView hosts are rendered into a MapView.
       return
     }
+    if mapSurface != nil, !foundGestureOwner {
+      resolveHostParent()
+    }
     if markerHosts.indices.contains(index) {
       hostParent.insertSubview(child, belowSubview: markerHosts[index].view)
     } else {
@@ -106,7 +112,10 @@ final class NitroMapContainerView: UIView {
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    if let mapSurface, resolvedHostParent == nil || hostOffset != Self.offset(of: mapSurface, in: hostParent) {
+    if let mapSurface,
+      resolvedHostParent == nil || !foundGestureOwner
+        || hostOffset != Self.offset(of: mapSurface, in: hostParent)
+    {
       // The SDK may build its gesture-owning view or lay it out late.
       resolveHostParent()
     } else {
@@ -115,7 +124,9 @@ final class NitroMapContainerView: UIView {
   }
 
   private func resolveHostParent() {
-    let parent = mapSurface.map(Self.gestureOwner(in:)) ?? self
+    let owner = mapSurface.flatMap(Self.gestureOwner(in:))
+    foundGestureOwner = owner != nil
+    let parent = owner ?? mapSurface ?? self
     resolvedHostParent = parent === self ? nil : parent
     hostOffset = mapSurface.map { Self.offset(of: $0, in: parent) } ?? .zero
     for host in markerHosts where host.view.superview !== parent {
@@ -130,8 +141,9 @@ final class NitroMapContainerView: UIView {
 
   /// The first view, breadth first from `surface`, whose recognizers pan the
   /// map. MapKit keeps them on a content view inside `MKMapView`; a host that
-  /// is not inside that view would swallow every drag that starts on it.
-  private static func gestureOwner(in surface: UIView) -> UIView {
+  /// is not inside that view would swallow every drag that starts on it. Nil
+  /// while the SDK has not built that view yet.
+  private static func gestureOwner(in surface: UIView) -> UIView? {
     var level: [UIView] = [surface]
     for _ in 0..<4 {
       if let owner = level.first(where: { view in
@@ -141,7 +153,7 @@ final class NitroMapContainerView: UIView {
       }
       level = level.flatMap(\.subviews)
     }
-    return surface
+    return nil
   }
 
   /// Repositions every host for the current camera. Called on every camera

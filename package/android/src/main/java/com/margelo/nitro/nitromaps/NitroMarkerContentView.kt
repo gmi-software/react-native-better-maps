@@ -1,6 +1,8 @@
 package com.margelo.nitro.nitromaps
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.view.MotionEvent
 import android.view.ViewGroup
 import kotlin.math.roundToInt
 
@@ -32,6 +34,14 @@ class NitroMarkerContentView(
     // Fabric resized the host; its anchor point moved with it.
     updatePosition((parent as? NitroMapContainerView)?.makeProjection?.invoke())
   }
+
+  /**
+   * The marker's whole box is the marker's, as on iOS: a touch none of its children takes ends here
+   * instead of falling through to the map beneath. Children still see each touch first, and a drag
+   * still hands over to the map in [NitroMapContainerView].
+   */
+  @SuppressLint("ClickableViewAccessibility")
+  override fun onTouchEvent(event: MotionEvent): Boolean = true
 
   override fun onDetachedFromWindow() {
     clearPublishedProjection()

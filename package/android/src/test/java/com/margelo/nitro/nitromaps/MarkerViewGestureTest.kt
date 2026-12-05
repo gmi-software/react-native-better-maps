@@ -69,8 +69,9 @@ class MarkerViewGestureTest {
     action: Int,
     y: Float,
     time: Long,
+    x: Float = 175f,
   ) {
-    val event = MotionEvent.obtain(0, time, action, 175f, y, 0)
+    val event = MotionEvent.obtain(0, time, action, x, y, 0)
     map.dispatchTouchEvent(event)
     event.recycle()
   }
@@ -115,6 +116,32 @@ class MarkerViewGestureTest {
 
     assertEquals(listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP), child.actions)
     assertTrue(surface.actions.isEmpty())
+  }
+
+  @Test
+  fun `a tap on the marker beside its content stays off the map`() {
+    val child = RecordingView(context)
+    val (map, surface) = fixture(child)
+    child.layout(0, 0, 40, 40)
+
+    send(map, MotionEvent.ACTION_DOWN, 230f, 0, x = 230f)
+    send(map, MotionEvent.ACTION_UP, 230f, 10, x = 230f)
+
+    assertTrue(child.actions.isEmpty())
+    assertTrue("the map must not see a tap inside the marker's box", surface.actions.isEmpty())
+  }
+
+  @Test
+  fun `a drag that starts beside the marker content still pans the map`() {
+    val child = RecordingView(context)
+    val (map, surface) = fixture(child)
+    child.layout(0, 0, 40, 40)
+
+    send(map, MotionEvent.ACTION_DOWN, 230f, 0, x = 230f)
+    send(map, MotionEvent.ACTION_MOVE, 180f, 20, x = 230f)
+    send(map, MotionEvent.ACTION_UP, 180f, 40, x = 230f)
+
+    assertEquals(listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP), surface.actions)
   }
 
   @Test

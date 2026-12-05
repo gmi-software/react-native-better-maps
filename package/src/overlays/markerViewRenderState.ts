@@ -57,11 +57,7 @@ export function markerViewRenderStatesEqual(
   return true;
 }
 
-/**
- * Where a cluster's members are now. Fitting these, rather than the cluster
- * region, always zooms far enough to split a dense cluster - the region has a
- * minimum span. Members that have since disappeared are left out.
- */
+/** Where a cluster's members are now. Members that have since disappeared are left out. */
 export function clusterMemberCoordinates(
   markerIds: readonly string[],
   markers: readonly { id: string; coordinate: Coordinate }[],
@@ -74,4 +70,62 @@ export function clusterMemberCoordinates(
     }
   }
   return coordinates;
+}
+
+/** Room around the outermost members, so they don't land on the map's edge. */
+const CLUSTER_ZOOM_PADDING_FACTOR = 1.6;
+
+/**
+ * The smallest span in degrees, about a kilometre: members stacked on one
+ * coordinate spread over nothing, and fitting that would zoom to the maximum.
+ */
+const CLUSTER_ZOOM_MINIMUM_DELTA = 0.01;
+
+function clusterZoomDelta(spread: number): number {
+  return Math.max(
+    spread * CLUSTER_ZOOM_PADDING_FACTOR,
+    CLUSTER_ZOOM_MINIMUM_DELTA,
+  );
+}
+
+function clamp(value: number, limit: number): number {
+  return Math.min(Math.max(value, -limit), limit);
+}
+
+/**
+ * The two corners of the area a cluster press fits: the members' bounds around
+ * the same centre, each axis scaled by 1.6 and at least 0.01 degrees wide. A
+ * press on a default cluster badge frames the cluster the same way natively
+ * (`ClusterZoomSpan` on iOS, `LatLngBounds+ClusterZoom.kt` on Android).
+ */
+export function clusterZoomCorners(
+  coordinates: readonly Coordinate[],
+): [Coordinate, Coordinate] | null {
+  if (coordinates.length === 0) {
+    return null;
+  }
+  let minLatitude = Infinity;
+  let maxLatitude = -Infinity;
+  let minLongitude = Infinity;
+  let maxLongitude = -Infinity;
+  for (const { latitude, longitude } of coordinates) {
+    minLatitude = Math.min(minLatitude, latitude);
+    maxLatitude = Math.max(maxLatitude, latitude);
+    minLongitude = Math.min(minLongitude, longitude);
+    maxLongitude = Math.max(maxLongitude, longitude);
+  }
+  const centerLatitude = (minLatitude + maxLatitude) / 2;
+  const centerLongitude = (minLongitude + maxLongitude) / 2;
+  const halfLatitude = clusterZoomDelta(maxLatitude - minLatitude) / 2;
+  const halfLongitude = clusterZoomDelta(maxLongitude - minLongitude) / 2;
+  return [
+    {
+      latitude: clamp(centerLatitude - halfLatitude, 90),
+      longitude: clamp(centerLongitude - halfLongitude, 180),
+    },
+    {
+      latitude: clamp(centerLatitude + halfLatitude, 90),
+      longitude: clamp(centerLongitude + halfLongitude, 180),
+    },
+  ];
 }

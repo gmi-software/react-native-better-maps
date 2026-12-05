@@ -39,8 +39,9 @@ export interface MarkerViewCluster {
   /** Ids of the markers it groups, `Marker` and `MarkerView` alike. */
   markerIds: string[];
   /**
-   * Calls `onClusterPress` and zooms the map to the cluster's markers, as a
-   * press on a default cluster badge does. Resolves when the camera arrives.
+   * Does what a press on a default cluster badge does: calls `onClusterPress`,
+   * then zooms the map to the cluster's markers unless `clusterPressBehavior`
+   * is `'none'`. Resolves when the camera arrives.
    */
   onPress: () => Promise<void>;
 }

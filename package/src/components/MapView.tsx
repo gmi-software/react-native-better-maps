@@ -41,6 +41,7 @@ import {
 import { OverlayType, overlayCallbackKey } from '../overlays/overlayType';
 import {
   clusterMemberCoordinates,
+  clusterZoomCorners,
   markerViewRenderStatesEqual,
 } from '../overlays/markerViewRenderState';
 import { normalizeClusterStyle } from '../overlays/normalizeClusterStyle';
@@ -65,7 +66,11 @@ import type { MapViewRef } from '../types/ref';
 import { normalizeEnteringAnimation } from '../utils/enteringAnimation';
 import { MarkerViewHostContext } from './MarkerViewHostContext';
 
-const CLUSTER_FIT_PADDING = { top: 48, right: 48, bottom: 48, left: 48 };
+/** What a default cluster badge press keeps clear around its fit, per provider. */
+const CLUSTER_FIT_PADDING = {
+  apple: { top: 0, right: 0, bottom: 0, left: 0 },
+  google: { top: 72, right: 72, bottom: 72, left: 72 },
+} as const;
 
 /** The live render state of one native map view; another view starts from none. */
 interface RenderStateOfView {
@@ -281,18 +286,34 @@ export function MapView({
     [nativeViewKey],
   );
 
+  // Does what a press on a default cluster badge does natively.
   const pressCluster = useCallback(
     (cluster: NativeMarkerViewCluster) => {
       onClusterPress?.(cluster.markerIds, cluster.coordinate);
-      const coordinates = clusterMemberCoordinates(cluster.markerIds, markers);
-      if (coordinates.length === 0) {
+      if (clusterPressBehavior === 'none') {
         return Promise.resolve();
       }
+      const corners = clusterZoomCorners(
+        clusterMemberCoordinates(cluster.markerIds, markers),
+      );
+      if (corners == null) {
+        return Promise.resolve();
+      }
+      const padding =
+        resolvedProvider === 'google'
+          ? CLUSTER_FIT_PADDING.google
+          : CLUSTER_FIT_PADDING.apple;
       return commands.run((hybrid) =>
-        hybrid.fitToCoordinates(coordinates, CLUSTER_FIT_PADDING, true),
+        hybrid.fitToCoordinates(corners, padding, true),
       );
     },
-    [commands, markers, onClusterPress],
+    [
+      clusterPressBehavior,
+      commands,
+      markers,
+      onClusterPress,
+      resolvedProvider,
+    ],
   );
 
   const mountedMarkerViews = useMemo(() => {

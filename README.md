@@ -945,7 +945,7 @@ Colors are hex strings (`#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`), as everywher
 
 `image` takes the same sources as a marker image (`require('./badge.png')` or `{ uri }`, under the same remote host policy). It is scaled to fit the badge, which grows with the count from 34 to 56 dp across, and the count is drawn centered on it in `textColor`. Until the image has loaded, and if it fails to, clusters show the colored badge. Changing `clusterStyle` redraws the clusters already on the map in place.
 
-`clusterStyle` styles the library's own badge image. It is not available on the planned `openstreetmap` and `mapbox` providers, which have no clustering yet.
+`clusterStyle` styles the library's own badge image, so it has no effect on clusters drawn by `renderCluster`. It is not available on the planned `openstreetmap` and `mapbox` providers, which have no clustering yet.
 
 ## Re-renders
 

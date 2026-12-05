@@ -52,7 +52,7 @@ Like every overlay, a `MarkerView` must be a direct child of `MapView` (arrays f
 
 ## Clusters
 
-`MarkerView` and `Marker` children feed one native clustering pipeline and can share a cluster. Without `renderCluster`, clusters keep the SDK badge. With it, each cluster is drawn by the `MarkerView` it returns. The cluster's `coordinate`, `count` and `markerIds` come from native; its `onPress` calls `onClusterPress` and zooms to its markers, as a press on a default badge does. The map sets the returned marker's `coordinate`, and keeps its React state while the count changes.
+`MarkerView` and `Marker` children feed one native clustering pipeline and can share a cluster. Without `renderCluster`, clusters keep the SDK badge. With it, each cluster is drawn by the `MarkerView` it returns. The cluster's `coordinate`, `count` and `markerIds` come from native; its `onPress` does what a press on a default badge does: it calls `onClusterPress`, then zooms to its markers unless `clusterPressBehavior` is `'none'`. `clusterStyle` styles only the default badge, so it has no effect on clusters `renderCluster` draws. The map sets the returned marker's `coordinate`, and keeps its React state while the count changes.
 
 A live marker exists only while the pipeline shows it. Grouped into a cluster, or left far off screen in a dataset over 500 markers, it is **unmounted**, so hidden animated subtrees cost nothing. Keep selection and other state that has to survive that in your app, not in the marker.
 

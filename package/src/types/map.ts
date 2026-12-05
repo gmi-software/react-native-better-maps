@@ -253,7 +253,7 @@ interface ExistingDefaultProviderProps
 
   /**
    * How the cluster badge looks: its colors, border, or an image behind the count. Fields
-   * left out keep the default badge's look.
+   * left out keep the default badge's look. No effect on clusters drawn by `renderCluster`.
    */
   clusterStyle?: ClusterStyle;
 
@@ -298,7 +298,7 @@ interface AppleMapViewProps
 
   /**
    * How the cluster badge looks: its colors, border, or an image behind the count. Fields
-   * left out keep the default badge's look.
+   * left out keep the default badge's look. No effect on clusters drawn by `renderCluster`.
    */
   clusterStyle?: ClusterStyle;
 
@@ -340,7 +340,7 @@ interface GoogleMapViewProps
 
   /**
    * How the cluster badge looks: its colors, border, or an image behind the count. Fields
-   * left out keep the default badge's look.
+   * left out keep the default badge's look. No effect on clusters drawn by `renderCluster`.
    */
   clusterStyle?: ClusterStyle;
 

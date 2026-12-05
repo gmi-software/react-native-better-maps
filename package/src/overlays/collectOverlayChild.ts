@@ -194,8 +194,29 @@ function elementName(child: ReactElement): string {
   if (typeof child.type === 'string') {
     return child.type;
   }
-  const named = child.type as { displayName?: string; name?: string };
-  return named.displayName || named.name || 'anonymous';
+  return typeName(child.type) || 'anonymous';
+}
+
+// `memo` and `forwardRef` wrap the component; their own object has no name.
+function typeName(type: unknown, depth = 0): string | undefined {
+  if (
+    depth > 5 ||
+    (typeof type !== 'function' && (typeof type !== 'object' || type == null))
+  ) {
+    return undefined;
+  }
+  const named = type as {
+    displayName?: string;
+    name?: string;
+    type?: unknown;
+    render?: unknown;
+  };
+  return (
+    named.displayName ||
+    named.name ||
+    typeName(named.type, depth + 1) ||
+    typeName(named.render, depth + 1)
+  );
 }
 
 // `Children.forEach` does not descend into Fragments, so walk them here.

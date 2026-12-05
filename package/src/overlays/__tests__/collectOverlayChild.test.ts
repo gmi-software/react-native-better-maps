@@ -1,4 +1,10 @@
-import { createElement, Fragment, type ReactNode } from 'react';
+import {
+  createElement,
+  forwardRef,
+  Fragment,
+  memo,
+  type ReactNode,
+} from 'react';
 import { describe, expect, spyOn, test } from 'bun:test';
 import { Circle } from '../../components/Circle';
 import { Geojson } from '../../components/Geojson';
@@ -117,6 +123,29 @@ describe('collectOverlayChildren', () => {
       expect(ids(state.markers)).toEqual(['a']);
       expect(warnSpy).toHaveBeenCalledTimes(1);
       expect(String(warnSpy.mock.calls[0]?.[0])).toContain('<StoreMarkers>');
+    } finally {
+      warnSpy.mockRestore();
+      globalDev.__DEV__ = previousDev;
+    }
+  });
+
+  test('names memo and forwardRef wrappers after the component they wrap', () => {
+    const globalDev = globalThis as { __DEV__?: boolean };
+    const previousDev = globalDev.__DEV__;
+    const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+    globalDev.__DEV__ = true;
+    try {
+      const Memoized = memo(StoreMarkers);
+      const Forwarded = forwardRef((_props: object, _ref) => null);
+      collect([
+        createElement(Memoized, { key: 'memo' }),
+        createElement(Forwarded, { key: 'forwarded' }),
+      ]);
+
+      const messages = warnSpy.mock.calls.map((call) => String(call[0]));
+      expect(messages).toHaveLength(2);
+      expect(messages[0]).toContain('<StoreMarkers>');
+      expect(messages[1]).toContain('<anonymous>');
     } finally {
       warnSpy.mockRestore();
       globalDev.__DEV__ = previousDev;

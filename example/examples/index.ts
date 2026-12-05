@@ -25,6 +25,14 @@ import { geojsonScenario } from './geojson';
 import { landmarksScenario } from './landmarks';
 import { mountEffectCameraScenario } from './mountEffectCamera';
 import { createScenarioOverlayProps } from './overlaySource';
+import {
+  createQuietMapScenario,
+  nextQuietMapPointsOfInterestIndex,
+  pointsOfInterestLabel,
+  QUIET_MAP_DEFAULT_POINTS_OF_INTEREST_INDEX,
+  QUIET_MAP_SCENARIO_ID,
+  quietMapScenario,
+} from './quietMap';
 import { riverRouteScenario } from './riverRoute';
 import type { MapScenario } from './types';
 
@@ -38,8 +46,13 @@ export {
   createScenarioOverlayProps,
   CLUSTER_STYLE_OPTIONS,
   type ClusterStyleOption,
+  createQuietMapScenario,
   CUSTOM_MARKER_IMAGES_SCENARIO_ID,
   nextApplePoiDetailPresentation,
+  nextQuietMapPointsOfInterestIndex,
+  pointsOfInterestLabel,
+  QUIET_MAP_DEFAULT_POINTS_OF_INTEREST_INDEX,
+  QUIET_MAP_SCENARIO_ID,
 };
 
 export const MAP_SCENARIOS: MapScenario[] = [
@@ -51,6 +64,7 @@ export const MAP_SCENARIOS: MapScenario[] = [
   geojsonScenario,
   advancedFeaturesScenario,
   applePoiDetailsScenario,
+  quietMapScenario,
   mountEffectCameraScenario,
   cameraTimingScenario,
 ];

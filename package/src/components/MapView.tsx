@@ -267,6 +267,14 @@ export function MapView({
   // native side moves mounted markers on its own.
   const [renderStateOfView, setRenderStateOfView] =
     useState<RenderStateOfView | null>(null);
+  // A new native view starts from nothing, also when the map returns to a
+  // provider it showed before: the state that view published left with it.
+  if (
+    renderStateOfView != null &&
+    renderStateOfView.viewKey !== nativeViewKey
+  ) {
+    setRenderStateOfView(null);
+  }
   const renderState =
     renderStateOfView?.viewKey === nativeViewKey
       ? renderStateOfView.state

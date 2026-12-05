@@ -311,8 +311,10 @@ axis shows more than the region asks for.
 
 Durations are in milliseconds, for `animateCamera` and `animateToRegion`
 alike, as in react-native-maps. Both default to `250`, and `0` moves the camera
-without animating. Up to 1.2.1 `animateCamera` took seconds, so multiply a
-duration passed to it by 1000 when upgrading.
+without animating, as does a negative duration or one that is not a finite
+number. Releases up to and including 1.2.1 take `animateCamera` durations in
+seconds; 2.0.0 is the first release that takes milliseconds, so multiply a
+duration passed to it by 1000 when upgrading from 1.2.1 or earlier.
 
 #### When the ref is usable
 
@@ -367,8 +369,10 @@ read `getVisibleRegion()` or `getCamera()` after the `await` when that matters.
 (On Apple Maps a gesture cannot cut `animateCamera` or `animateToRegion` short:
 the map ignores touches until the animation ends.)
 
-Pass `fitToCoordinates`' `animated` argument explicitly: left out, iOS animates
-the fit and Android jumps to it.
+`fitToCoordinates` animates unless `animated` is `false`, on every provider.
+
+> **Behavior change in 2.0.0:** on Android, `fitToCoordinates` without
+> `animated` used to jump to the fit. It now animates, as on iOS.
 
 > **Behavior change after 1.2.1:** these promises used to resolve as soon as the
 > animation started, so `await` returned with the camera still at its old position.
@@ -632,8 +636,8 @@ user's Local Network permission on iOS.
 
 A rejected URL logs `Rejected remote marker image URI` — under the `NitroMaps` logcat tag on
 Android, and under the `NitroMaps` category of the `com.nitromaps` subsystem in the unified log
-on iOS. The marker itself falls back to the default pin on both Google providers. On Apple Maps
-it draws with no image at all, the same as any marker image that fails to load.
+on iOS. The marker itself stays invisible on every provider, the same as any marker image that
+fails to load.
 
 `require()`d assets are exempt, including the packager URL Metro resolves them to in a
 development build.
@@ -656,9 +660,13 @@ Additional props:
 Platform notes:
 
 - Recommended icon size: up to **128×128 dp**; larger bitmaps are downscaled when `width`/`height` are provided.
-- Retina assets: pass `require()` and let Metro resolve `@2x`/`@3x`; optional explicit `width`/`height`/`scale` on `MarkerImage`.
+- Display size: an explicit `width` and `height` (in dp) win. Without them, `scale` maps the bitmap's pixels to dp, so a 50×82 px remote image with `scale: 2` draws at 25×41 dp on every device. Without either, a remote image keeps its pixel size.
+- Retina assets: pass `require()` and let Metro resolve `@2x`/`@3x`; it fills in `width`/`height` for you.
+- Until its image is ready, or after the load failed, a marker with `image` is invisible rather than the default pin. Changing `image` keeps the current image until the new one is ready, and a cached image is swapped in place. Failed loads log one warning per image (tag/category `NitroMaps`).
 - Remote URLs use a basic in-memory cache only (no disk persistence).
 - Custom React Native marker views (`<Marker><View /></Marker>`) are not supported.
+
+> **Behavior change after 1.2.1:** `MarkerImage.scale` used to be ignored, so an image with `scale` but no `width`/`height` drew at its pixel size on iOS and at a density-dependent size on Android. It now draws at pixels ÷ `scale` dp on both. If you passed `scale` and sized your bitmaps around the old result, drop `scale` or set `width`/`height`.
 
 ### react-native-maps migration (markers)
 
@@ -786,6 +794,21 @@ The `google` provider accepts `googleMapId` for Google Cloud Map ID styling:
 ```
 
 `googleMapId` is creation-time configuration for native SDK views. Changing it remounts the native map view, matching provider changes.
+
+## Cluster press
+
+With `clusteringEnabled`, pressing a cluster calls `onClusterPress` with the ids of its markers and the cluster's coordinate, then zooms the camera to fit those markers. Set `clusterPressBehavior="none"` to keep the camera still, for example when the app opens a list or bottom sheet for the cluster instead:
+
+```tsx
+<MapView
+  style={{ flex: 1 }}
+  clusteringEnabled
+  clusterPressBehavior="none"
+  onClusterPress={(markerIds) => openClusterSheet(markerIds)}
+/>
+```
+
+`'zoom'` is the default. It fits the markers' bounds padded by 1.6× on each axis, with a span of at least 0.01°, so markers stacked on one coordinate do not zoom the map all the way in. The Google providers also keep 72 points (dp on Android) clear around the fit.
 
 ## Marker entering animations
 
@@ -966,6 +989,7 @@ An optional overlay field set to `null` - the way JSON data usually says "no val
 | Cluster entering animation | System + `fade`, `fade-scale`                               | System + `fade`; scale fallback            | System + `fade`; scale fallback            |
 | Clustering                 | Supported                                                   | Supported                                  | Supported                                  |
 | Cluster badge style        | Supported                                                   | Supported                                  | Supported                                  |
+| Cluster press behavior     | `zoom`, `none`                                              | `zoom`, `none`                             | `zoom`, `none`                             |
 | Custom styles              | Curated subset on iOS 16+                                   | Google Maps JSON styles                    | Google Maps JSON styles                    |
 | Google Map ID              | Unsupported                                                 | Supported                                  | Supported                                  |
 

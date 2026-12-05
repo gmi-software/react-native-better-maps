@@ -10,6 +10,7 @@ import type {
 import type {
   ApplePoiCategory,
   ApplePoiDetailPresentation,
+  ClusterPressBehavior,
 } from '../native/specs/MapView.nitro';
 import type {
   ClusterStyle,
@@ -198,6 +199,13 @@ interface ExistingDefaultProviderProps extends BaseMapViewProps<PoiPressEvent> {
    * left out keep the default badge's look.
    */
   clusterStyle?: ClusterStyle;
+
+  /**
+   * What a cluster press does after `onClusterPress` fires. `'zoom'` (the
+   * default) fits the camera to the cluster's markers; `'none'` keeps the
+   * camera still, for apps that open a list or sheet for the cluster instead.
+   */
+  clusterPressBehavior?: ClusterPressBehavior;
 }
 
 interface AppleMapViewProps extends BaseMapViewProps<ApplePoiPressEvent> {
@@ -229,6 +237,13 @@ interface AppleMapViewProps extends BaseMapViewProps<ApplePoiPressEvent> {
    * left out keep the default badge's look.
    */
   clusterStyle?: ClusterStyle;
+
+  /**
+   * What a cluster press does after `onClusterPress` fires. `'zoom'` (the
+   * default) fits the camera to the cluster's markers; `'none'` keeps the
+   * camera still, for apps that open a list or sheet for the cluster instead.
+   */
+  clusterPressBehavior?: ClusterPressBehavior;
 }
 
 interface GoogleMapViewProps extends BaseMapViewProps<GooglePoiPressEvent> {
@@ -257,6 +272,13 @@ interface GoogleMapViewProps extends BaseMapViewProps<GooglePoiPressEvent> {
    * left out keep the default badge's look.
    */
   clusterStyle?: ClusterStyle;
+
+  /**
+   * What a cluster press does after `onClusterPress` fires. `'zoom'` (the
+   * default) fits the camera to the cluster's markers; `'none'` keeps the
+   * camera still, for apps that open a list or sheet for the cluster instead.
+   */
+  clusterPressBehavior?: ClusterPressBehavior;
 }
 
 interface OpenStreetMapViewProps extends BaseMapViewProps {
@@ -268,6 +290,7 @@ interface OpenStreetMapViewProps extends BaseMapViewProps {
   clusteringEnabled?: never;
   clusterEnteringAnimation?: never;
   clusterStyle?: never;
+  clusterPressBehavior?: never;
   onPoiPress?: never;
 }
 
@@ -280,6 +303,7 @@ interface MapboxMapViewProps extends BaseMapViewProps {
   clusteringEnabled?: never;
   clusterEnteringAnimation?: never;
   clusterStyle?: never;
+  clusterPressBehavior?: never;
   onPoiPress?: never;
 }
 

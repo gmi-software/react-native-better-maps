@@ -18,6 +18,7 @@ export const appleProps: MapViewPropsForProvider<'apple'> = {
     borderColor: '#FFFFFF',
     borderWidth: 2,
   },
+  clusterPressBehavior: 'none',
   onPoiPress: (event) => {
     event.category satisfies ApplePoiCategory;
     // @ts-expect-error Apple POI events do not include Google place IDs.
@@ -32,6 +33,7 @@ export const googleProps: MapViewPropsForProvider<'google'> = {
   clusteringEnabled: true,
   clusterEnteringAnimation: false,
   clusterStyle: { image: 1 },
+  clusterPressBehavior: 'zoom',
   onPoiPress: (event) => {
     event.placeId satisfies string;
     // @ts-expect-error Google POI events do not include Apple categories.
@@ -113,6 +115,20 @@ export const openStreetMapClusterStyleProps: MapViewPropsForProvider<'openstreet
     provider: 'openstreetmap',
     // @ts-expect-error Planned OpenStreetMap support has no cluster badge to style yet.
     clusterStyle: { backgroundColor: '#E30613' },
+  };
+
+export const invalidClusterPressBehaviorProps: MapViewPropsForProvider<'apple'> =
+  {
+    provider: 'apple',
+    // @ts-expect-error Only 'zoom' and 'none' are cluster press behaviors.
+    clusterPressBehavior: 'select',
+  };
+
+export const mapboxClusterPressBehaviorProps: MapViewPropsForProvider<'mapbox'> =
+  {
+    provider: 'mapbox',
+    // @ts-expect-error Planned Mapbox support has no clustering capability yet.
+    clusterPressBehavior: 'none',
   };
 
 export const openStreetMapPoiPressProps: MapViewPropsForProvider<'openstreetmap'> =

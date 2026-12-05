@@ -17,6 +17,7 @@ struct MapViewState {
   var customMapStyle: String?
   var googleMapId: String?
   var clusteringEnabled: Bool?
+  var clusterPressBehavior: ClusterPressBehavior?
   var mapPadding: EdgePadding?
   var markerEnteringAnimation: OverlayEnteringAnimationDescriptor?
   var clusterEnteringAnimation: OverlayEnteringAnimationDescriptor?
@@ -54,6 +55,7 @@ struct MapViewState {
     adapter.customMapStyle = customMapStyle
     adapter.googleMapId = googleMapId
     adapter.clusteringEnabled = clusteringEnabled
+    adapter.clusterPressBehavior = clusterPressBehavior
     adapter.mapPadding = mapPadding
     adapter.markerEnteringAnimation = markerEnteringAnimation
     adapter.clusterEnteringAnimation = clusterEnteringAnimation

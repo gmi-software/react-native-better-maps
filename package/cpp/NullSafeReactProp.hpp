@@ -32,17 +32,21 @@ struct NullSafeReactProp final {
                                    const ReactProp<T>& previousProp) {
     if constexpr (detail::IsOptional<T>::value) {
       const facebook::react::RawValue* rawValue = RawPropsCompat::at(rawProps, propName);
-      if (rawValue != nullptr) {
-        auto [runtime, value] = static_cast<std::pair<facebook::jsi::Runtime*, facebook::jsi::Value>>(*rawValue);
-        if (value.isNull()) {
-          if (!previousProp.get().has_value()) {
-            // Never set, or already cleared: nothing changes, so the native
-            // setter does not run again.
-            return previousProp;
-          }
-          JSICacheReference cache = JSICache::getOrCreateCache(*runtime);
-          return ReactProp<T>(T(std::nullopt), cache.makeShared(facebook::jsi::Value::undefined()));
+      if (rawValue == nullptr) {
+        // Not in this update, so unchanged - as `ReactProp` itself decides.
+        // Returning here also spares `ReactProp` a second lookup of the same
+        // key, which `RawPropsParser` serves by walking every key it knows.
+        return previousProp;
+      }
+      auto [runtime, value] = static_cast<std::pair<facebook::jsi::Runtime*, facebook::jsi::Value>>(*rawValue);
+      if (value.isNull()) {
+        if (!previousProp.get().has_value()) {
+          // Never set, or already cleared: nothing changes, so the native
+          // setter does not run again.
+          return previousProp;
         }
+        JSICacheReference cache = JSICache::getOrCreateCache(*runtime);
+        return ReactProp<T>(T(std::nullopt), cache.makeShared(facebook::jsi::Value::undefined()));
       }
     }
     return ReactProp<T>::fromRawValue(viewName, propName, rawProps, previousProp);

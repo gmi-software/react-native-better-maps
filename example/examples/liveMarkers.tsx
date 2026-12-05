@@ -118,10 +118,12 @@ function PriceBubble({
 function Pulse() {
   const scale = useSharedValue(1);
   useEffect(() => {
-    scale.value = withRepeat(
-      withTiming(1.6, { duration: 900, easing: Easing.out(Easing.quad) }),
-      -1,
-      false,
+    scale.set(
+      withRepeat(
+        withTiming(1.6, { duration: 900, easing: Easing.out(Easing.quad) }),
+        -1,
+        false,
+      ),
     );
     return () => cancelAnimation(scale);
   }, [scale]);

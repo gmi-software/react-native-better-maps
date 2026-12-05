@@ -26,6 +26,24 @@ function replaceOnce(filePath, from, to) {
   writeFileSync(filePath, source.replace(from, to));
 }
 
+// Like `replaceOnce`, for a pattern the generated file repeats: every
+// occurrence is replaced, and none left behind.
+function replaceAll(filePath, from, to) {
+  const source = readFileSync(filePath, 'utf8');
+  const fromCount = source.split(from).length - 1;
+
+  if (fromCount === 0) {
+    if (source.includes(to)) {
+      return;
+    }
+    throw new Error(
+      `Expected at least one patch target in ${filePath}, found none`,
+    );
+  }
+
+  writeFileSync(filePath, source.split(from).join(to));
+}
+
 // A live marker is placed by a native transform that Yoga never sees. Its
 // shadow node reports the same translation, read from the projection registry
 // the native host publishes to, so `measure()` - and with it `Pressable`'s
@@ -63,6 +81,26 @@ replaceOnce(
     }
   };`,
 );
+
+// React sends `null` for a prop removed from a mounted view, and Nitro up to
+// 0.37.2 throws on it, failing the whole commit (#119). MapView removes some of
+// its own props - a press callback once the last pressable overlay of its kind
+// is gone - so apps hit this without doing anything wrong. Every prop is read
+// through cpp/NullSafeReactProp.hpp, which clears an optional prop instead.
+// Fixed upstream in margelo/nitro#1515: remove this and that header once the
+// peer floor is a Nitro release that contains it.
+for (const name of ['MapView', 'MarkerView']) {
+  const file = join(
+    packageDir,
+    `nitrogen/generated/shared/c++/views/Hybrid${name}Component.cpp`,
+  );
+  replaceOnce(
+    file,
+    '#include <NitroModules/ReactProp.hpp>\n',
+    '#include <NitroModules/ReactProp.hpp>\n#include "NullSafeReactProp.hpp"\n',
+  );
+  replaceAll(file, 'nitro::ReactProp<', 'nitromaps::NullSafeReactProp<');
+}
 
 for (const fileName of [
   'Func_void_std__vector_std__string__Coordinate.swift',

@@ -136,7 +136,12 @@ describe('collectOverlayChildren', () => {
     globalDev.__DEV__ = true;
     try {
       const Memoized = memo(StoreMarkers);
-      const Forwarded = forwardRef((_props: object, _ref) => null);
+      const Forwarded = forwardRef(function StoreMarkersForwardRef(
+        _props: object,
+        _ref,
+      ) {
+        return null;
+      });
       collect([
         createElement(Memoized, { key: 'memo' }),
         createElement(Forwarded, { key: 'forwarded' }),
@@ -145,7 +150,7 @@ describe('collectOverlayChildren', () => {
       const messages = warnSpy.mock.calls.map((call) => String(call[0]));
       expect(messages).toHaveLength(2);
       expect(messages[0]).toContain('<StoreMarkers>');
-      expect(messages[1]).toContain('<anonymous>');
+      expect(messages[1]).toContain('<StoreMarkersForwardRef>');
     } finally {
       warnSpy.mockRestore();
       globalDev.__DEV__ = previousDev;

@@ -32,7 +32,11 @@ export interface MarkerViewProps {
 
 /** A cluster handed to `renderCluster`. */
 export interface MarkerViewCluster {
-  /** Stable while the cluster stays on screen, also as its count changes. */
+  /**
+   * Stays the same while the cluster keeps its members' grid cell. When nearby
+   * clusters merge, the merged cluster takes the id of its largest part, so a
+   * count change can change the id and remount `renderCluster`'s marker.
+   */
   id: string;
   coordinate: Coordinate;
   count: number;

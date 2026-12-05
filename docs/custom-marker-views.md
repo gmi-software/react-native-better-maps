@@ -5,6 +5,19 @@
 ```tsx
 import { MapView, MarkerView } from 'react-native-better-maps';
 
+const renderCluster = (cluster: MarkerViewCluster) => (
+  <MarkerView
+    coordinate={cluster.coordinate}
+    width={52}
+    height={52}
+    anchor={{ x: 0.5, y: 0.5 }}
+  >
+    <Pressable onPress={() => cluster.onPress()} style={styles.cluster}>
+      <Text>{cluster.count}</Text>
+    </Pressable>
+  </MarkerView>
+);
+
 <MapView style={{ flex: 1 }} clusteringEnabled renderCluster={renderCluster}>
   {places.map((place) => (
     <MarkerView
@@ -20,19 +33,6 @@ import { MapView, MarkerView } from 'react-native-better-maps';
     </MarkerView>
   ))}
 </MapView>;
-
-const renderCluster = (cluster: MarkerViewCluster) => (
-  <MarkerView
-    coordinate={cluster.coordinate}
-    width={52}
-    height={52}
-    anchor={{ x: 0.5, y: 0.5 }}
-  >
-    <Pressable onPress={() => cluster.onPress()} style={styles.cluster}>
-      <Text>{cluster.count}</Text>
-    </Pressable>
-  </MarkerView>
-);
 ```
 
 The example app's **Live JSX markers** scenario shows 120 price bubbles with press feedback, Reanimated pulses and JSX cluster badges.
@@ -52,7 +52,7 @@ Like every overlay, a `MarkerView` must be a direct child of `MapView` (arrays f
 
 ## Clusters
 
-`MarkerView` and `Marker` children feed one native clustering pipeline and can share a cluster. Without `renderCluster`, clusters keep the SDK badge. With it, each cluster is drawn by the `MarkerView` it returns. The cluster's `coordinate`, `count` and `markerIds` come from native; its `onPress` does what a press on a default badge does: it calls `onClusterPress`, then zooms to its markers unless `clusterPressBehavior` is `'none'`. `clusterStyle` styles only the default badge, so it has no effect on clusters `renderCluster` draws. The map sets the returned marker's `coordinate`, and keeps its React state while the count changes.
+`MarkerView` and `Marker` children feed one native clustering pipeline and can share a cluster. Without `renderCluster`, clusters keep the SDK badge. With it, each cluster is drawn by the `MarkerView` it returns. The cluster's `coordinate`, `count` and `markerIds` come from native; its `onPress` does what a press on a default badge does: it calls `onClusterPress`, then zooms to its markers unless `clusterPressBehavior` is `'none'`. `clusterStyle` styles only the default badge, so it has no effect on clusters `renderCluster` draws. The map sets the returned marker's `coordinate`. Its React state survives a count change while the cluster keeps its `id`; when nearby clusters merge, the merged one takes the id of its largest part, so a cluster whose id changes remounts and starts from fresh state.
 
 A live marker exists only while the pipeline shows it. Grouped into a cluster, or left far off screen in a dataset over 500 markers, it is **unmounted**, so hidden animated subtrees cost nothing. Keep selection and other state that has to survive that in your app, not in the marker.
 

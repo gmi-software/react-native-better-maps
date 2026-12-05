@@ -18,6 +18,7 @@ import type {
   OverlayEnteringAnimation,
 } from './overlays';
 import type { EdgePadding, Region, RegionChangeDetails } from './region';
+import type { RenderMarkerViewCluster } from './markerView';
 
 /**
  * Available map display styles.
@@ -241,12 +242,18 @@ interface ExistingDefaultProviderProps
   /** Whether to cluster nearby markers. */
   clusteringEnabled?: boolean;
 
+  /**
+   * Draws each cluster as a live `MarkerView` instead of the default badge.
+   * Needs `clusteringEnabled`.
+   */
+  renderCluster?: RenderMarkerViewCluster;
+
   /** Entering animation for marker clusters. */
   clusterEnteringAnimation?: OverlayEnteringAnimation;
 
   /**
    * How the cluster badge looks: its colors, border, or an image behind the count. Fields
-   * left out keep the default badge's look.
+   * left out keep the default badge's look. No effect on clusters drawn by `renderCluster`.
    */
   clusterStyle?: ClusterStyle;
 
@@ -280,12 +287,18 @@ interface AppleMapViewProps
   /** Whether to cluster nearby markers. */
   clusteringEnabled?: boolean;
 
+  /**
+   * Draws each cluster as a live `MarkerView` instead of the default badge.
+   * Needs `clusteringEnabled`.
+   */
+  renderCluster?: RenderMarkerViewCluster;
+
   /** Entering animation for marker clusters. */
   clusterEnteringAnimation?: OverlayEnteringAnimation;
 
   /**
    * How the cluster badge looks: its colors, border, or an image behind the count. Fields
-   * left out keep the default badge's look.
+   * left out keep the default badge's look. No effect on clusters drawn by `renderCluster`.
    */
   clusterStyle?: ClusterStyle;
 
@@ -316,12 +329,18 @@ interface GoogleMapViewProps
   /** Whether to cluster nearby markers. */
   clusteringEnabled?: boolean;
 
+  /**
+   * Draws each cluster as a live `MarkerView` instead of the default badge.
+   * Needs `clusteringEnabled`.
+   */
+  renderCluster?: RenderMarkerViewCluster;
+
   /** Entering animation for marker clusters. */
   clusterEnteringAnimation?: OverlayEnteringAnimation;
 
   /**
    * How the cluster badge looks: its colors, border, or an image behind the count. Fields
-   * left out keep the default badge's look.
+   * left out keep the default badge's look. No effect on clusters drawn by `renderCluster`.
    */
   clusterStyle?: ClusterStyle;
 
@@ -341,6 +360,7 @@ interface OpenStreetMapViewProps extends BaseMapViewProps {
   customMapStyle?: never;
   pointsOfInterest?: never;
   clusteringEnabled?: never;
+  renderCluster?: never;
   clusterEnteringAnimation?: never;
   clusterStyle?: never;
   clusterPressBehavior?: never;
@@ -355,6 +375,7 @@ interface MapboxMapViewProps extends BaseMapViewProps {
   customMapStyle?: never;
   pointsOfInterest?: never;
   clusteringEnabled?: never;
+  renderCluster?: never;
   clusterEnteringAnimation?: never;
   clusterStyle?: never;
   clusterPressBehavior?: never;

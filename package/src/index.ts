@@ -1,6 +1,7 @@
 export {
   MapView,
   Marker,
+  MarkerView,
   Polyline,
   Polygon,
   Circle,
@@ -34,6 +35,9 @@ export type {
   MarkerDescriptor,
   MarkerPoint,
   MarkerProps,
+  MarkerViewCluster,
+  MarkerViewProps,
+  RenderMarkerViewCluster,
   ClusterStyle,
   OverlayEnteringAnimation,
   OverlayEnteringAnimationConfig,

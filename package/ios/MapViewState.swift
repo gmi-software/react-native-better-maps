@@ -18,6 +18,8 @@ struct MapViewState {
   var applePoiFilter: NativePoiFilter?
   var googleMapId: String?
   var clusteringEnabled: Bool?
+  var customClusterViews: Bool?
+  var onMarkerViewRenderState: ((NativeMarkerViewRenderState) -> Void)?
   var clusterPressBehavior: ClusterPressBehavior?
   var mapPadding: EdgePadding?
   var markerEnteringAnimation: OverlayEnteringAnimationDescriptor?
@@ -56,6 +58,9 @@ struct MapViewState {
     adapter.customMapStyle = customMapStyle
     adapter.applePoiFilter = applePoiFilter
     adapter.googleMapId = googleMapId
+    // Before the markers: the first diff must already know what is live.
+    adapter.customClusterViews = customClusterViews
+    adapter.onMarkerViewRenderState = onMarkerViewRenderState
     adapter.clusteringEnabled = clusteringEnabled
     adapter.clusterPressBehavior = clusterPressBehavior
     adapter.mapPadding = mapPadding

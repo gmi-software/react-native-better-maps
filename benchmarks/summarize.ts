@@ -247,6 +247,9 @@ function runMetrics(run: Run, frames: Recording, schema: number) {
         mount.mapReady[0] != null ? mount.mapReady[0] - mount.startedAt : null,
       settleMainMs: settleMain,
       drawnAtMs: drawn?.at ?? null,
+      // Schema 1: when JS asked for the count, not when the main thread took
+      // it (see drawnAt); `settledMs` can rest on it.
+      drawnAtReconstructed: schema < 2,
       // The comparable end point: everything drawn and the main thread quiet.
       // A map with markers that drew none has not settled.
       settledMs:

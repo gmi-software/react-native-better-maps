@@ -87,7 +87,7 @@ body:
   - type: input
     attributes:
       label: react-native-nitro-modules version
-      placeholder: ex. 0.35.10
+      placeholder: ex. 0.37.2
     validations:
       required: true
   - type: input

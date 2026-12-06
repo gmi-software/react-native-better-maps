@@ -40,7 +40,7 @@ body:
       description: >
         If you use the config plugin, share the `react-native-better-maps` entry from your `app.json` / `app.config.js`.
         For a bare app, share the relevant parts of `Info.plist`, `AndroidManifest.xml` and `Podfile.properties.json` instead.
-        See [Expo setup](https://github.com/gmi-software/react-native-better-maps/blob/main/docs/expo-setup.md).
+        See [Setup](https://github.com/gmi-software/react-native-better-maps/blob/main/docs/guides/setup.md).
 
         **Redact secrets first.** Replace the actual API key values with placeholders such as `<redacted>` — this issue is public.
       render: json
@@ -97,7 +97,7 @@ body:
     attributes:
       label: Can you build the example app?
       description: >
-        Try to build the example app (`example/`, see [Example app](https://github.com/gmi-software/react-native-better-maps#example-app)).
+        Try to build the example app (`example/`, see [Example app](https://github.com/gmi-software/react-native-better-maps/tree/main/example)).
         **Note:** this separates a problem in the library from a problem in your app's native setup, and is the single most useful thing you can report here.
       options:
         - I didn't try (⚠️ your issue may take much longer to get looked at)
@@ -115,7 +115,7 @@ body:
         - label: I am using the Expo config plugin
         - label: I am using Google Maps on iOS (`betterMaps.iosGoogleProvider`)
         - label: I retried after a clean build (`expo prebuild --clean`, deleted `ios/Pods` and `android/build`)
-        - label: I checked [Common problems](https://github.com/gmi-software/react-native-better-maps#common-problems) and my issue is not listed there.
+        - label: I checked [Troubleshooting](https://github.com/gmi-software/react-native-better-maps/blob/main/docs/troubleshooting.md) and my issue is not listed there.
           required: true
         - label: I searched for [similar issues in this repository](https://github.com/gmi-software/react-native-better-maps/issues) and found none.
           required: true

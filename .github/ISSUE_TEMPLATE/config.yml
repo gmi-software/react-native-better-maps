@@ -4,8 +4,11 @@ contact_links:
     url: https://github.com/gmi-software/react-native-better-maps/discussions
     about: Ask how to do something, or float an idea before opening an enhancement.
   - name: 📖 Documentation
-    url: https://github.com/gmi-software/react-native-better-maps#readme
-    about: Installation, providers, clustering, GeoJSON, Google Maps keys and the capability matrix.
+    url: https://github.com/gmi-software/react-native-better-maps#documentation
+    about: Setup and Google Maps keys, the guides, the API reference and the capability matrix.
+  - name: 🔁 Migrating from react-native-maps
+    url: https://github.com/gmi-software/react-native-better-maps/blob/main/docs/migrating-from-react-native-maps.md
+    about: The minimal change, methods, region events, markers and GeoJSON.
   - name: 🔐 Report a security vulnerability
     url: https://github.com/gmi-software/react-native-better-maps/security/advisories/new
     about: Do not open a public issue. Report it privately through a GitHub security advisory.

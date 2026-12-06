@@ -13,7 +13,9 @@
  *   --phases camera,updates     or `none` for mount + memory only
  *   --launches 1                launches per library (memory: one mount each)
  *   --launcher agent-device     a command that takes `open <bundle> --relaunch
- *                               --launch-args …`, or `simctl`
+ *                               --launch-args …`, or `simctl`; the default
+ *                               also gets `--platform ios --udid <udid>`, any
+ *                               other command must already target <udid>
  *   --tag name                  added to the result file names
  *
  * Needs a Release build of the example app installed on the simulator (see
@@ -24,9 +26,10 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const BUNDLE_ID = 'com.nitromaps.example';
-const root = join(dirname(new URL(import.meta.url).pathname), '..');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const resultsDir = join(root, 'benchmarks', 'results');
 
 function option(name: string, fallback?: string): string | undefined {
@@ -123,11 +126,16 @@ function launch(args: string[]) {
     run('xcrun', ['simctl', 'launch', udid!, BUNDLE_ID, ...args]);
     return;
   }
+  // Without a target, agent-device may pick another booted simulator than
+  // the one whose log this script reads.
+  const target =
+    launcher === 'agent-device' ? ['--platform', 'ios', '--udid', udid!] : [];
   run(launcher, [
     'open',
     BUNDLE_ID,
     '--relaunch',
     ...args.flatMap((arg) => ['--launch-args', arg]),
+    ...target,
   ]);
 }
 
@@ -222,5 +230,11 @@ for (let launchIndex = 0; launchIndex < launches; launchIndex += 1) {
     const result = JSON.parse(readFileSync(target, 'utf8'));
     writeFileSync(target, JSON.stringify({ ...result, host, launchIndex }));
     console.log(`  → ${target}`);
+    // The app saves what it measured before a failure and still logs DONE:
+    // keep the file, but do not pass a partial session off as complete.
+    if (result.error != null) {
+      console.error(`${session} failed: ${result.error}`);
+      process.exit(1);
+    }
   }
 }

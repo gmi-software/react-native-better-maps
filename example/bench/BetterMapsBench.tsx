@@ -65,6 +65,9 @@ export function BetterMapsBench({
     >
       {mode === 'children'
         ? coordinates.map((coordinate, index) => (
+            // Marker i is the same point in every update and the list never
+            // reorders: the index is its id (the `markers` variant uses it too).
+            // react-doctor-disable-next-line react-doctor/no-array-index-as-key
             <Marker key={index} coordinate={coordinate} />
           ))
         : null}

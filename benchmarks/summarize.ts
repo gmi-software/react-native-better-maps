@@ -17,7 +17,7 @@ import {
   settleAfter,
   summarize,
   type Frame,
-} from './lib/frames';
+} from './frames';
 
 interface Recording {
   startedAtMs: number;

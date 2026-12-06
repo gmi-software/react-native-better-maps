@@ -457,7 +457,7 @@ bun benchmarks/summarize.ts benchmarks/results/plain-*.json benchmarks/results/c
 `--launcher` takes the command that launches the app; the default is
 `agent-device` (`agent-device open <bundle> --relaunch --launch-args …`), which
 is how these numbers were taken. `--launcher simctl` uses
-`xcrun simctl launch` instead. `benchmarks/lib/frames.ts` holds every
+`xcrun simctl launch` instead. `benchmarks/frames.ts` holds every
 definition (long frame, settle, percentiles), with tests next to it; the app
 records raw timestamps only, so a definition can change without a new run.
 

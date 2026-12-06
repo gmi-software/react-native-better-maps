@@ -14,7 +14,7 @@ body:
       label: Which providers should this cover?
       description: >
         Providers differ in what their native SDKs support, so a feature may land on one before the other.
-        See the [capability matrix](https://github.com/gmi-software/react-native-better-maps#capability-matrix).
+        See the [capability matrix](https://github.com/gmi-software/react-native-better-maps/blob/main/docs/compatibility.md#capability-matrix).
       multiple: true
       options:
         - apple (iOS)
@@ -36,7 +36,7 @@ body:
       options:
         - label: I checked the [README](https://github.com/gmi-software/react-native-better-maps#readme) and the [docs](https://github.com/gmi-software/react-native-better-maps/tree/main/docs) and this feature does not exist yet.
           required: true
-        - label: I checked the [roadmap](https://github.com/gmi-software/react-native-better-maps/blob/main/docs/roadmap.md) and it is not already planned there.
+        - label: I checked [Limitations](https://github.com/gmi-software/react-native-better-maps/blob/main/docs/limitations.md) and it is not already planned there.
         - label: I can open a pull request to implement this. (See [Contributing](https://github.com/gmi-software/react-native-better-maps/blob/main/CONTRIBUTING.md))
         - label: I searched for [similar issues in this repository](https://github.com/gmi-software/react-native-better-maps/issues) and found none.
           required: true

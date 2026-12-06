@@ -43,4 +43,4 @@ Its JSX stays a Fabric subtree. The map mounts the host over its SDK view and mo
 - On Android the map draws on its own surface and reports a camera frame after drawing it, so markers can trail fast pans by about a frame.
 - The Nitrogen patch must be revisited on Nitro upgrades; it fails the codegen step rather than shipping a broken view.
 
-See [Live JSX markers](../custom-marker-views.md) for the API and its limits.
+See [Live JSX markers](../guides/live-markers.md) for the API and its limits.

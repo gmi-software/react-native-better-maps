@@ -38,7 +38,7 @@ react-native-better-maps/
 │   ├── cpp/          # Shared C++ code
 │   └── nitro.json    # Nitrogen autolinking config
 ├── example/          # Expo example app
-├── docs/             # Documentation
+├── docs/             # Guides, API reference, ADRs
 └── .github/          # CI workflows
 ```
 
@@ -129,7 +129,7 @@ none of them uses a timer:
 `onMapReady` is a separate, later signal - the map finished loading tiles - and
 is not a precondition for using the ref.
 
-### Platform gaps (Phase 8)
+### Platform gaps
 
 - **Provider availability** — `apple` and `google` are implemented on iOS, and `google` is implemented on Android. `openstreetmap` and `mapbox` are planned provider adapters.
 - **Custom styles on Apple MapKit** — no full Google Maps JSON parity; only a curated subset is mapped to MapKit configuration.
@@ -147,7 +147,7 @@ Marker and marker-cluster entering animations follow the same descriptor model. 
 
 Google Maps SDKs are sensitive to marker animation churn. Large viewport refreshes can add many native marker instances on the main thread, so the Google provider limits how many markers animate per refresh and reveals the rest immediately. This keeps gestures responsive, but very large marker sets may still need clustering, disabled entering animations, or a future provider-specific animation strategy.
 
-## Data flow (target state)
+## Data flow
 
 ```
 User interaction
@@ -187,3 +187,16 @@ React callbacks (onPress, onRegionChange, etc.)
 | iOS default maps   | MapKit                   | Native, no API key needed              |
 | Google maps        | Google Maps SDK          | Shared provider on iOS and Android     |
 | Provider switching | React remount            | Keeps native SDK lifecycle predictable |
+
+## Decisions
+
+The larger decisions have architecture decision records in [docs/adr](docs/adr).
+
+| Decision              | Choice                                             |
+| --------------------- | -------------------------------------------------- |
+| Overlay architecture  | Data-driven descriptors, not one native view per overlay |
+| Clustering            | Native, in the provider adapters                   |
+| Provider architecture | Provider adapter + React remount ([ADR 0001](docs/adr/0001-map-provider-adapters.md)) |
+| Overlay animations    | Native descriptor animations; Reanimated optional ([ADR 0003](docs/adr/0003-native-overlay-entering-animations.md)) |
+| Custom view markers   | Live projected hosts on every provider ([ADR 0004](docs/adr/0004-custom-view-markers.md)) |
+| Offline support       | Not planned yet                                    |

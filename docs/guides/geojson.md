@@ -2,6 +2,28 @@
 
 `Geojson` renders a GeoJSON object as existing map overlays. Conversion happens in JavaScript and reuses the marker, polyline, and polygon descriptor pipeline on iOS and Android.
 
+```tsx
+import { MapView, Geojson, type GeojsonInput } from 'react-native-better-maps';
+
+export function DeliveryMap({
+  deliveryZones,
+}: {
+  deliveryZones: GeojsonInput;
+}) {
+  return (
+    <MapView style={{ flex: 1 }}>
+      <Geojson
+        geojson={deliveryZones}
+        strokeColor="#FF3B30"
+        fillColor="#FF3B3044"
+        strokeWidth={2}
+        onPress={(feature) => console.log(feature.properties)}
+      />
+    </MapView>
+  );
+}
+```
+
 ## Supported geometry
 
 | GeoJSON type         | Overlay                       |

@@ -101,7 +101,7 @@ body:
     attributes:
       label: Can you reproduce this in the example app?
       description: >
-        Run the example app (`example/`, see [Example app](https://github.com/gmi-software/react-native-better-maps#example-app)) and check whether the problem shows up there too.
+        Run the example app (`example/`, see [Example app](https://github.com/gmi-software/react-native-better-maps/tree/main/example)) and check whether the problem shows up there too.
         **Note:** an issue that does not reproduce in the example app and ships no reproduction is much harder to act on.
       options:
         - I didn't try (⚠️ your issue may take much longer to get looked at)
@@ -119,7 +119,7 @@ body:
         - label: I am using clustering
         - label: I am using GeoJSON overlays
         - label: I have the New Architecture enabled
-        - label: I checked [Common problems](https://github.com/gmi-software/react-native-better-maps#common-problems) and my issue is not listed there.
+        - label: I checked [Troubleshooting](https://github.com/gmi-software/react-native-better-maps/blob/main/docs/troubleshooting.md) and my issue is not listed there.
           required: true
         - label: I searched for [similar issues in this repository](https://github.com/gmi-software/react-native-better-maps/issues) and found none.
           required: true

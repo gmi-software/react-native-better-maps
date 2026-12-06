@@ -133,25 +133,20 @@ internal class MapOverlayController(
     }
 
   /**
-   * Switching who draws clusters redraws every marker: a cluster on screen belongs to the SDK or to
-   * JS, and the diff cannot move it between them.
+   * Switching who draws clusters redraws the clusters: one on screen belongs to the SDK or to JS,
+   * and the diff cannot move it between them. Markers stay, so live ones keep their React state.
    */
   fun setCustomClusterViews(enabled: Boolean) {
     if (!markerViews.setCustomClusters(enabled)) {
       return
     }
-    removeAllMarkers()
-    reapplyMarkers()
-  }
-
-  private fun removeAllMarkers() {
-    markerEnterAnimators.values.toSet().forEach { it.cancel() }
-    markerEnterAnimators.clear()
-    markers.values.forEach { it.remove() }
-    markers.clear()
-    markerVersions.clear()
+    for (key in clusterByKey.keys) {
+      cancelEnteringAnimation(key)
+      markers.remove(key)?.remove()
+      markerVersions.remove(key)
+    }
     clusterByKey.clear()
-    markerViews.reset()
+    reapplyMarkers()
   }
 
   /** What the pipeline diffs against: the SDK markers and the live hosts. */

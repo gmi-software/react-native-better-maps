@@ -89,16 +89,21 @@ final class MapOverlayController {
     set { markerViews.onChange = newValue }
   }
 
-  /// Switching who draws clusters redraws every marker: a cluster on screen
-  /// belongs to MapKit or to JS, and the diff cannot move it between them.
+  /// Switching who draws clusters redraws the clusters: one on screen belongs
+  /// to MapKit or to JS, and the diff cannot move it between them. Markers stay,
+  /// so live ones keep their React state.
   func setCustomClusterViews(_ enabled: Bool) {
     guard markerViews.setCustomClusters(enabled) else {
       return
     }
-    mapView?.removeAnnotations(Array(displayedAnnotations.values))
-    displayedAnnotations.removeAll()
-    displayedAnnotationVersions.removeAll()
-    markerViews.reset()
+    let clusterKeys = displayedAnnotations.compactMap { key, annotation in
+      annotation is MapClusterAnnotation ? key : nil
+    }
+    let clusters = clusterKeys.compactMap { key in
+      displayedAnnotationVersions.removeValue(forKey: key)
+      return displayedAnnotations.removeValue(forKey: key)
+    }
+    mapView?.removeAnnotations(clusters)
     reapplyMarkers()
   }
 

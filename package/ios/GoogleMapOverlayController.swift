@@ -87,13 +87,21 @@ final class GoogleMapOverlayController {
     set { markerViews.onChange = newValue }
   }
 
-  /// Switching who draws clusters redraws every marker: a cluster on screen
-  /// belongs to the SDK or to JS, and the diff cannot move it between them.
+  /// Switching who draws clusters redraws the clusters: one on screen belongs
+  /// to the SDK or to JS, and the diff cannot move it between them. Markers
+  /// stay, so live ones keep their React state.
   func setCustomClusterViews(_ enabled: Bool) {
     guard markerViews.setCustomClusters(enabled) else {
       return
     }
-    clearMarkers()
+    for (key, marker) in markers {
+      guard case .cluster = marker.userData as? MarkerPayload else {
+        continue
+      }
+      marker.map = nil
+      markers.removeValue(forKey: key)
+      markerVersions.removeValue(forKey: key)
+    }
     reapplyMarkers()
   }
 

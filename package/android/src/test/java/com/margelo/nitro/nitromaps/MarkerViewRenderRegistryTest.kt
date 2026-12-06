@@ -66,6 +66,24 @@ class MarkerViewRenderRegistryTest {
   }
 
   @Test
+  fun `switching renderCluster hands back only the JSX clusters`() {
+    val registry = MarkerViewRenderRegistry().apply { setCustomClusters(true) }
+    var state: NativeMarkerViewRenderState? = null
+    registry.onChange = { state = it }
+    val single = live(id = "c")
+    registry.diff(single, cluster())
+
+    registry.setCustomClusters(false)
+
+    assertEquals(listOf("c"), state!!.markerIds.toList())
+    assertTrue(state!!.clusters.isEmpty())
+    val sdk = registry.diff(single, cluster())
+    assertEquals(listOf(cluster()), sdk.added)
+    assertTrue(sdk.removedKeys.isEmpty() && sdk.retained.isEmpty())
+    assertEquals(listOf("c"), state!!.markerIds.toList())
+  }
+
+  @Test
   fun `default cluster badges stay with the SDK`() {
     val registry = MarkerViewRenderRegistry()
 

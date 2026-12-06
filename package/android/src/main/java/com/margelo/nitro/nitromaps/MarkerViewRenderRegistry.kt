@@ -34,12 +34,18 @@ internal class MarkerViewRenderRegistry {
     return versions
   }
 
-  /** Returns whether the setting changed; the caller then redraws every marker. */
+  /**
+   * Returns whether the setting changed; the caller then removes its SDK clusters and redraws
+   * them. JSX clusters are dropped here, and live markers stay mounted.
+   */
   fun setCustomClusters(enabled: Boolean): Boolean {
     if (customClusters == enabled) {
       return false
     }
     customClusters = enabled
+    if (entries.values.removeAll { it is ClusterElement.Cluster }) {
+      publish()
+    }
     return true
   }
 

@@ -48,6 +48,10 @@ let package = Package(
       name: "NitroMapsClusterGrid",
       path: "ClusterGrid"
     ),
+    .target(
+      name: "NitroMapsMarkerDisplayBudget",
+      path: "MarkerDisplayBudget"
+    ),
     .testTarget(
       name: "NitroMapsCameraTests",
       dependencies: ["NitroMapsCamera"],
@@ -98,6 +102,11 @@ let package = Package(
       name: "NitroMapsClusterGridTests",
       dependencies: ["NitroMapsClusterGrid"],
       path: "Tests/ClusterGrid"
+    ),
+    .testTarget(
+      name: "NitroMapsMarkerDisplayBudgetTests",
+      dependencies: ["NitroMapsMarkerDisplayBudget"],
+      path: "Tests/MarkerDisplayBudget"
     ),
   ]
 )

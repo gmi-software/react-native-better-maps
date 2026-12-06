@@ -1,0 +1,37 @@
+package com.margelo.nitro.nitromaps
+
+/**
+ * The markers of one dataset by diff key, for the refreshes that keep markers which left the view
+ * (see [MarkerViewportFilter.keptMarkers]). Built the first time a refresh needs it and rebuilt for
+ * each new dataset, never for a dataset it already holds.
+ *
+ * Not thread-safe: [MapOverlayController] uses it from its single compute thread only, and gives a
+ * fresh one to the compute thread it starts after [MapOverlayController.clear].
+ */
+internal class MarkerKeyLookup {
+  private var datasetGeneration: Int? = null
+  private var markersByKey: Map<String, MarkerDescriptor> = emptyMap()
+
+  /** [markers], the dataset numbered [generation], by diff key. A repeated id maps to its first marker, the one the diff shows. */
+  fun markers(
+    generation: Int,
+    markers: List<MarkerDescriptor>,
+  ): Map<String, MarkerDescriptor> {
+    if (generation != datasetGeneration) {
+      val byKey = HashMap<String, MarkerDescriptor>(markers.size * 2)
+      for (marker in markers) {
+        byKey.putIfAbsent(marker.singleDiffKey, marker)
+      }
+      markersByKey = byKey
+      datasetGeneration = generation
+    }
+    return markersByKey
+  }
+}
+
+/**
+ * The key [ClusterElement.Single] diffs this marker by, without the render version a
+ * [ClusterElement.Single] computes as it is made.
+ */
+internal val MarkerDescriptor.singleDiffKey: String
+  get() = "s:$id"

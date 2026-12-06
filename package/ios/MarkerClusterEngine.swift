@@ -398,6 +398,10 @@ struct MarkerRenderDiff {
   let removedKeys: Set<String>
   let added: [MarkerRenderEntry]
   let retained: [MarkerRenderEntry]
+
+  var isEmpty: Bool {
+    removedKeys.isEmpty && added.isEmpty && retained.isEmpty
+  }
 }
 
 final class MarkerRenderPipeline {
@@ -418,6 +422,10 @@ final class MarkerRenderPipeline {
   private struct ViewportRefreshRequest {
     let generation: Int
     let index: MarkerSpatialIndex
+    /// The markers `index` holds, and their dataset's number, for the markers kept off
+    /// screen.
+    let markers: [MarkerDescriptor]
+    let datasetGeneration: Int
     let clustering: Bool
     let parameters: RefreshParameters
   }
@@ -490,6 +498,8 @@ final class MarkerRenderPipeline {
   private var latestRefreshParameters: RefreshParameters?
   private var clusteringEnabled = false
   private let refreshInbox = RefreshInbox()
+  /// Read and written on `computeQueue` only.
+  private let keyLookup = MarkerKeyLookup()
   private let computeQueue = DispatchQueue(
     label: "com.nitromaps.markerCompute",
     qos: .userInitiated
@@ -514,6 +524,9 @@ final class MarkerRenderPipeline {
     spatialIndex = nil
     markersFingerprint = 0
     clusteringEnabled = false
+    computeQueue.async { [keyLookup] in
+      keyLookup.clear()
+    }
   }
 
   func setClusteringEnabled(_ enabled: Bool) -> Bool {
@@ -639,6 +652,8 @@ final class MarkerRenderPipeline {
     let request = ViewportRefreshRequest(
       generation: refreshGeneration,
       index: index,
+      markers: allMarkerDescriptors,
+      datasetGeneration: datasetGeneration,
       clustering: clusteringEnabled,
       parameters: parameters
     )
@@ -653,7 +668,15 @@ final class MarkerRenderPipeline {
         return
       }
 
-      let diff = Self.computeViewportDiff(request, clusterCellPoints: clusterCellPoints)
+      let diff = Self.computeViewportDiff(
+        request,
+        clusterCellPoints: clusterCellPoints,
+        keyLookup: self.keyLookup
+      )
+      // Most refreshes while the camera moves change nothing; they need no main thread.
+      guard !diff.isEmpty else {
+        return
+      }
       DispatchQueue.main.async { [weak self] in
         guard let self, request.generation == self.refreshGeneration else {
           return
@@ -698,7 +721,8 @@ final class MarkerRenderPipeline {
 
   private static func computeViewportDiff(
     _ request: ViewportRefreshRequest,
-    clusterCellPoints: Double
+    clusterCellPoints: Double,
+    keyLookup: MarkerKeyLookup
   ) -> MarkerRenderDiff {
     let parameters = request.parameters
     let elements: [MarkerClusterEngine.Element]
@@ -710,12 +734,17 @@ final class MarkerRenderPipeline {
         cellPoints: clusterCellPoints
       )
     } else {
-      elements = MarkerViewportFilter
-        .displaySubset(
-          candidates: request.index.candidates(in: parameters.region),
-          region: parameters.region
-        )
-        .map { .single($0) }
+      let shown = MarkerViewportFilter.displaySubset(
+        candidates: request.index.candidates(in: parameters.region),
+        region: parameters.region
+      )
+      let kept = MarkerViewportFilter.keptMarkers(
+        displayedKeys: parameters.displayedVersions.keys,
+        shown: shown,
+        region: parameters.region,
+        markersByKey: { keyLookup.markers(of: request.datasetGeneration, from: request.markers) }
+      )
+      elements = (shown + kept).map { .single($0) }
     }
 
     return computeDiff(target: elements, displayed: parameters.displayedVersions)

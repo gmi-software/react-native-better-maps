@@ -127,6 +127,8 @@ function drawnAt(
   const polls = run.mount.drawPolls ?? [];
   if (polls.length === 0) return null;
   const final = polls[polls.length - 1].visible;
+  // Nothing on screen (or no count at all): there is no time it was drawn by.
+  if (final <= 0) return null;
   let index = polls.length - 1;
   while (index > 0 && polls[index - 1].visible === final) index -= 1;
   const asked = polls[index].at;
@@ -245,8 +247,11 @@ function runMetrics(run: Run, frames: Recording, schema: number) {
       settleMainMs: settleMain,
       drawnAtMs: drawn?.at ?? null,
       // The comparable end point: everything drawn and the main thread quiet.
+      // A map with markers that drew none has not settled.
       settledMs:
-        settleMain == null ? null : Math.max(settleMain, drawn?.at ?? 0),
+        settleMain == null || (run.markers > 0 && drawn == null)
+          ? null
+          : Math.max(settleMain, drawn?.at ?? 0),
       settleBothMs: settle([main, js]),
       worstFrameMs: mountMain.max,
       longFrames: mountMain.longFrames,
@@ -280,6 +285,7 @@ function timeToFinalCount(run: Run): number | null {
   const polls = run.mount.censusPolls;
   if (polls.length === 0) return null;
   const final = polls[polls.length - 1].onScreen;
+  if (final <= 0) return null;
   let index = polls.length - 1;
   while (index > 0 && polls[index - 1].onScreen === final) index -= 1;
   return polls[index].at - run.mount.startedAt;
@@ -374,6 +380,11 @@ for (const [file, result] of results) {
     ) {
       cell.problems.push(
         `${file} run ${run.runIndex}: ${metrics.mount.onScreen} of ${run.markers} drawn`,
+      );
+    }
+    if (run.markers > 0 && metrics.mount.drawnAtMs == null) {
+      cell.problems.push(
+        `${file} run ${run.runIndex}: no marker drawn in the mount window`,
       );
     }
     if (metrics.mount.settleMainMs == null) {

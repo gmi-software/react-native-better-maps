@@ -9,6 +9,15 @@ enum ClusterBadgeRenderer {
     return cache
   }()
 
+  /// The badges without their label, by look and diameter. Drawing the disc's shadow is
+  /// most of a badge's cost, and a camera move over clusters asks for a badge for each
+  /// count it has not drawn yet, so every count reuses the disc of its size.
+  private static let discCache: NSCache<NSString, UIImage> = {
+    let cache = NSCache<NSString, UIImage>()
+    cache.countLimit = 32
+    return cache
+  }()
+
   // What a color that does not parse is drawn as: the default badge's color for that part.
   private static let defaultBorderColor = ClusterBadgeStyle.borderColor.toUIColor()
   private static let defaultSolidFillColor = ClusterBadgeStyle.gradientBottomColor.toUIColor()
@@ -41,36 +50,65 @@ enum ClusterBadgeRenderer {
       return image
     }
 
-    let image = draw(label: label, diameter: diameter, appearance: appearance, backgroundImage: backgroundImage)
+    let disc = disc(diameter: diameter, appearance: appearance, backgroundImage: backgroundImage)
+    let image = renderer(diameter: diameter).image { _ in
+      // Drawn at its own size and scale, onto nothing: the same pixels the disc had.
+      disc.draw(at: .zero)
+      drawLabel(label, centeredIn: circle(diameter: diameter), appearance: appearance)
+    }
     cache.setObject(image, forKey: key)
     return image
   }
 
-  private static func draw(
-    label: String,
+  /// The badge `image(count:appearance:backgroundImage:)` draws for a count, without the count.
+  private static func disc(
     diameter: CGFloat,
     appearance: ClusterBadgeAppearance,
     backgroundImage: UIImage?
   ) -> UIImage {
-    let outset = ClusterBadgeStyle.shadowOutset
-    let side = diameter + 2 * outset
+    let key = "\(appearance.cacheKey):\(Int(diameter))" as NSString
+    if let disc = discCache.object(forKey: key) {
+      return disc
+    }
+
+    let format = format()
+    let disc = renderer(diameter: diameter, format: format).image { rendererContext in
+      let circle = circle(diameter: diameter)
+      if let backgroundImage {
+        backgroundImage.draw(in: aspectFit(backgroundImage.size, in: circle))
+      } else {
+        drawCircle(
+          in: circle,
+          appearance: appearance,
+          pixel: 1 / format.scale,
+          context: rendererContext.cgContext
+        )
+      }
+    }
+    discCache.setObject(disc, forKey: key)
+    return disc
+  }
+
+  private static func format() -> UIGraphicsImageRendererFormat {
     let format = UIGraphicsImageRendererFormat()
     format.scale = UIScreen.main.scale
     // The colors are all sRGB, so a wide-color context would only double the memory.
     format.preferredRange = .standard
+    return format
+  }
 
-    return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { rendererContext in
-      let context = rendererContext.cgContext
-      let circle = CGRect(x: outset, y: outset, width: diameter, height: diameter)
+  /// A badge `diameter` across with `ClusterBadgeStyle.shadowOutset` of room on every side.
+  private static func renderer(
+    diameter: CGFloat,
+    format: UIGraphicsImageRendererFormat = format()
+  ) -> UIGraphicsImageRenderer {
+    let side = diameter + 2 * ClusterBadgeStyle.shadowOutset
+    return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
+  }
 
-      if let backgroundImage {
-        backgroundImage.draw(in: aspectFit(backgroundImage.size, in: circle))
-      } else {
-        drawCircle(in: circle, appearance: appearance, pixel: 1 / format.scale, context: context)
-      }
-
-      drawLabel(label, centeredIn: circle, appearance: appearance)
-    }
+  private static func circle(diameter: CGFloat) -> CGRect {
+    let outset = ClusterBadgeStyle.shadowOutset
+    return CGRect(x: outset, y: outset, width: diameter, height: diameter)
   }
 
   private static func drawCircle(

@@ -25,6 +25,13 @@ internal class ClusterIconFactory(
   private val markerIconFactory: MarkerIconFactory,
 ) {
   private val cache = object : LruCache<String, BitmapDescriptor>(128) {}
+
+  /**
+   * The badges without their label, by look and diameter. Drawing the disc's shadow is most of a
+   * badge's cost, and a camera move over clusters asks for a badge for each count it has not drawn
+   * yet, so every count starts from a copy of the disc of its size.
+   */
+  private val discCache = object : LruCache<String, Bitmap>(32) {}
   private var appearance = ClusterBadgeAppearance.STANDARD
   private var backgroundImage: Bitmap? = null
 
@@ -147,17 +154,10 @@ internal class ClusterIconFactory(
     appearance: ClusterBadgeAppearance,
     backgroundImage: Bitmap?,
   ): Bitmap {
-    val size = ceil((diameterDp + 2 * ClusterBadgeStyle.SHADOW_OUTSET_DP) * density).toInt()
-    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    // An exact copy, so the label lands on the same pixels it would have been drawn over.
+    val bitmap = disc(diameterDp, appearance, backgroundImage).copy(Bitmap.Config.ARGB_8888, true)
     val canvas = Canvas(bitmap)
-    val center = size / 2f
-    val radius = diameterDp * density / 2f
-
-    if (backgroundImage != null) {
-      canvas.drawBitmap(backgroundImage, null, aspectFit(backgroundImage, center, radius), Paint(Paint.FILTER_BITMAP_FLAG))
-    } else {
-      drawCircle(canvas, center, radius, appearance)
-    }
+    val center = bitmap.width / 2f
 
     val text =
       Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -171,6 +171,31 @@ internal class ClusterIconFactory(
     val baseline = center - (text.descent() + text.ascent()) / 2
     canvas.drawText(label, center, baseline, text)
 
+    return bitmap
+  }
+
+  /** The badge [draw] draws, without the label. Shared: callers draw on a copy. */
+  private fun disc(
+    diameterDp: Float,
+    appearance: ClusterBadgeAppearance,
+    backgroundImage: Bitmap?,
+  ): Bitmap {
+    val key = "${appearance.cacheKey}:$diameterDp"
+    discCache.get(key)?.let { return it }
+
+    val size = ceil((diameterDp + 2 * ClusterBadgeStyle.SHADOW_OUTSET_DP) * density).toInt()
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val center = size / 2f
+    val radius = diameterDp * density / 2f
+
+    if (backgroundImage != null) {
+      canvas.drawBitmap(backgroundImage, null, aspectFit(backgroundImage, center, radius), Paint(Paint.FILTER_BITMAP_FLAG))
+    } else {
+      drawCircle(canvas, center, radius, appearance)
+    }
+
+    discCache.put(key, bitmap)
     return bitmap
   }
 

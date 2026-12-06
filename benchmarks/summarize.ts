@@ -349,6 +349,16 @@ for (const [file, result] of results) {
       if (run.censusAfterMount != null) {
         cell.validationDrawn.push(run.censusAfterMount.onScreen);
       }
+      // Every validation run, not only the last one the measured runs are
+      // compared with, must draw all of its plain markers.
+      if (
+        result.config.suite === 'plain' &&
+        run.censusAfterMount?.onScreen !== run.markers
+      ) {
+        cell.problems.push(
+          `${name}: ${run.censusAfterMount?.onScreen ?? 'no census'} of ${run.markers} drawn`,
+        );
+      }
       continue;
     }
     const frames = run.mount.frames;

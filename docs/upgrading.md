@@ -67,6 +67,9 @@ item against your app. Items without a migration step need no change.
 - **A marker with `image` stays invisible until the image is ready.** It used
   to show the default pin while the image loaded, and after a failed load.
   ([#218](https://github.com/gmi-software/react-native-better-maps/pull/218))
+
+## Clustering
+
 - **Pressing a cluster on Android zooms as on iOS.** The fit is padded 1.6×
   per axis with a span of at least 0.01°, so a cluster of stacked markers no
   longer zooms all the way in. `clusterPressBehavior="none"` keeps the camera

@@ -174,9 +174,14 @@ export function readUrlConfig(url: string | null): BenchConfig | null {
     return null;
   }
   const params = new Map<string, string>();
-  for (const pair of match[1].split('&')) {
-    const [key, value = ''] = pair.split('=');
-    params.set(decodeURIComponent(key), decodeURIComponent(value));
+  try {
+    for (const pair of match[1].split('&')) {
+      const [key, value = ''] = pair.split('=');
+      params.set(decodeURIComponent(key), decodeURIComponent(value));
+    }
+  } catch {
+    // A malformed escape (a lone `%`) throws URIError: not a bench link.
+    return null;
   }
   return parseBenchConfig((key) => params.get(key));
 }

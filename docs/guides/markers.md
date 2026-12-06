@@ -1,5 +1,9 @@
 # Markers
 
+`Marker` draws a marker with the map SDK itself: the default pin, a color, or a
+bitmap image. It is the cheapest marker for large datasets. For markers made of
+live React Native views, use [`MarkerView`](live-markers.md).
+
 ## Custom marker images
 
 Markers support custom bitmap icons with positioning and styling options:
@@ -28,10 +32,10 @@ Markers support custom bitmap icons with positioning and styling options:
 
 Supported image sources:
 
-| Source        | Example                | Notes                                     |
-| ------------- | ---------------------- | ----------------------------------------- |
-| Bundled asset | `require('./pin.png')` | Resolved on JS side before crossing Nitro |
-| Local URI     | `{ uri: 'file:///…' }` | Platform file paths                       |
+| Source        | Example                | Notes                                                               |
+| ------------- | ---------------------- | ------------------------------------------------------------------- |
+| Bundled asset | `require('./pin.png')` | Resolved on JS side before crossing Nitro                           |
+| Local URI     | `{ uri: 'file:///…' }` | Platform file paths                                                 |
 | Remote URL    | `{ uri: 'https://…' }` | Async fetch with in-memory cache; the host is restricted, see below |
 
 ### Remote image hosts
@@ -62,15 +66,15 @@ bytes as a local file, or proxy it through a public endpoint.
 
 Additional props:
 
-| Prop           | Default            | Description                                         |
-| -------------- | ------------------ | --------------------------------------------------- |
-| `anchor`       | `{ x: 0.5, y: 1 }` | Point on the image aligned to the coordinate        |
-| `centerOffset` | —                  | Extra offset in dp (MapKit-style)                   |
-| `rotation`     | `0`                | Clockwise rotation in degrees                       |
+| Prop           | Default            | Description                                                                 |
+| -------------- | ------------------ | --------------------------------------------------------------------------- |
+| `anchor`       | `{ x: 0.5, y: 1 }` | Point on the image aligned to the coordinate                                |
+| `centerOffset` | —                  | Extra offset in dp (MapKit-style)                                           |
+| `rotation`     | `0`                | Clockwise rotation in degrees                                               |
 | `flat`         | `false`            | Rotate with map plane (Google Maps; MapKit approximates via view transform) |
-| `opacity`      | `1`                | Marker opacity from 0 to 1                          |
-| `markerColor`  | —                  | Color applied to the default marker                 |
-| `zIndex`       | —                  | Drawing order relative to other map overlays        |
+| `opacity`      | `1`                | Marker opacity from 0 to 1                                                  |
+| `markerColor`  | —                  | Color applied to the default marker                                         |
+| `zIndex`       | —                  | Drawing order relative to other map overlays                                |
 
 Platform notes:
 
@@ -79,9 +83,7 @@ Platform notes:
 - Retina assets: pass `require()` and let Metro resolve `@2x`/`@3x`; it fills in `width`/`height` for you.
 - Until its image is ready, or after the load failed, a marker with `image` is invisible rather than the default pin. Changing `image` keeps the current image until the new one is ready, and a cached image is swapped in place. Failed loads log one warning per image (tag/category `NitroMaps`).
 - Remote URLs use a basic in-memory cache only (no disk persistence).
-- Custom React Native marker views (`<Marker><View /></Marker>`) are not supported.
-
-> **Behavior change after 1.2.1:** `MarkerImage.scale` used to be ignored, so an image with `scale` but no `width`/`height` drew at its pixel size on iOS and at a density-dependent size on Android. It now draws at pixels ÷ `scale` dp on both. If you passed `scale` and sized your bitmaps around the old result, drop `scale` or set `width`/`height`.
+- `Marker` takes no React children (`<Marker><View /></Marker>`); draw custom views with [`MarkerView`](live-markers.md).
 
 ## Marker entering animations
 

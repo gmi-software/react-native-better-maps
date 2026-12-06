@@ -92,8 +92,10 @@ Two things that waste time if you do not know them:
 | --- | --- |
 | `bun run lint` | Run ESLint across the monorepo |
 | `bun run typecheck` | Type-check the library package |
+| `bun run typecheck:provider-types` | Check that provider-specific props narrow as documented (`package/type-tests`) |
+| `bun run --filter react-native-better-maps test` | Run the library's unit tests with `bun test` |
 | `bun run build` | Build the library with react-native-builder-bob |
-| `bun run nitrogen` | Run Nitrogen codegen (when specs are ready) |
+| `bun run nitrogen` | Regenerate the Nitro bindings after a spec change |
 | `bun run format` | Format all files with Prettier |
 | `bun run format:cpp` | Format C++ with clang-format (`config/.clang-format`) |
 | `bun run format:kotlin` | Format Kotlin with ktlint (`config/.editorconfig`) |

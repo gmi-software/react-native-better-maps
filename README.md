@@ -2,174 +2,97 @@
 
 <div align="center">
 
-Fast, typed maps for React Native, built on [Nitro Modules](https://nitro.margelo.com) and the New Architecture.
+**Your react-native-maps screen mounts a React view for every marker? Hand the map your data instead.**
+
+A replacement for **[react-native-maps](https://github.com/react-native-maps/react-native-maps)**: Apple Maps and Google Maps on iOS, Google Maps on Android, behind one typed API and rendered natively through **[Nitro Views](https://nitro.margelo.com/docs/guides/view-components)**. Markers, shapes and GeoJSON reach the map as data, with no view per marker and no bitmap snapshots, and clustering is built in. Markers made of live React Native views are there when you need them.
 
 [![npm version](https://img.shields.io/npm/v/react-native-better-maps.svg)](https://www.npmjs.com/package/react-native-better-maps)
-[![CI](https://github.com/gmi-software/react-native-better-maps/actions/workflows/ci.yml/badge.svg)](https://github.com/gmi-software/react-native-better-maps/actions/workflows/ci.yml)
+[![npm downloads](https://img.shields.io/npm/dw/react-native-better-maps.svg)](https://www.npmjs.com/package/react-native-better-maps)
+[![GitHub stars](https://img.shields.io/github/stars/gmi-software/react-native-better-maps?style=flat)](https://github.com/gmi-software/react-native-better-maps/stargazers)
+[![New Architecture](https://img.shields.io/badge/New_Architecture-required-0F52FF.svg)](https://reactnative.dev/architecture/landing-page)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg)
-![Expo Development Build](https://img.shields.io/badge/Expo-development%20build-000020.svg)
+[![CI](https://github.com/gmi-software/react-native-better-maps/actions/workflows/ci.yml/badge.svg)](https://github.com/gmi-software/react-native-better-maps/actions/workflows/ci.yml)
 
-Built with [Nitro Modules](https://nitro.margelo.com/) for high-performance native map rendering.
-
-[Features](#features) • [Installation](#installation) • [Quick start](#quick-start) • [Map providers](#map-providers) • [Documentation](#documentation) • [Public API](#public-api)
-
-**Full documentation** lives in [`docs/`](docs). Start with [Expo setup](docs/expo-setup.md), [Architecture](docs/architecture.md), and [Roadmap](docs/roadmap.md).
+[Clustering](#clustering-compared) • [Migration](#migration) • [Installation](#installation) • [Usage](#usage) • [Documentation](#documentation) • [Example app](./example)
 
 </div>
 
----
+## Clustering compared
 
-## Table of contents
-
-- [Features](#features)
-- [iOS Apple Maps clustering comparison](#ios-apple-maps-clustering-comparison)
-- [Android Google Maps clustering comparison](#android-google-maps-clustering-comparison)
-- [Requirements](#requirements)
-- [Supported platforms](#supported-platforms)
-- [Installation](#installation)
-- [Quick start](#quick-start)
-- [Map providers](#map-providers)
-- [Region change events](#region-change-events)
-- [Native POI press events](#native-poi-press-events)
-- [Filtering points of interest](#filtering-points-of-interest)
-- [Custom marker images](#custom-marker-images)
-- [Live JSX markers](#live-jsx-markers)
-- [GeoJSON overlays](#geojson-overlays)
-- [Google Maps setup](#google-maps-setup)
-- [Marker entering animations](#marker-entering-animations)
-- [Re-renders](#re-renders)
-- [Overlay ids](#overlay-ids)
-- [Overlay presses](#overlay-presses)
-- [Invalid input](#invalid-input)
-- [Capability matrix](#capability-matrix)
-- [Public API](#public-api)
-- [Example app](#example-app)
-- [Documentation](#documentation)
-- [Common problems](#common-problems)
-- [Development](#development)
-- [What's next](#whats-next)
-
-## Features
-
-- **Performance first** - Nitro Modules and JSI power zero-bridge map interactions.
-- **New Architecture native** - Built exclusively for React Native's New Architecture: Fabric + TurboModules.
-- **Unified map API** - One typed React API for Apple MapKit and Google Maps SDK.
-- **Provider-aware props** - TypeScript narrows provider-specific props with `MapViewPropsForProvider<P>`.
-- **Markers and overlays** - Markers with title/subtitle callouts and drag support, plus polylines, polygons, circles, and GeoJSON FeatureCollections.
-- **Native POI taps** - `onPoiPress` reports provider-owned places from Apple Maps and Google Maps without confusing them with app-owned markers.
-- **Native POI details** - `applePoiDetailPresentation` opens MapKit's own place details (callout, sheet, or Open in Maps) on Apple Maps, iOS 18+.
-- **Camera control** - Declarative region/camera props plus imperative camera helpers.
-- **Live JSX markers** - `MarkerView` draws markers with interactive, animated React Native content, placed by native projection with no snapshots and no per-frame JS.
-- **Marker clustering** - Native marker clustering for large point sets, with optional JSX cluster badges.
-- **Native entering animations** - Configurable marker and cluster entrance animations.
-- **Expo friendly** - Config plugin for Google Maps API keys and location permissions.
-- **Tree-shakeable package** - ESM-only build with an explicit `exports` map.
-
-## iOS Apple Maps clustering comparison
-
-The clips below compare the same iOS Apple Maps marker clustering scenario in
-`react-native-better-maps` and `react-native-maps` with
-`react-native-clusterer`.
+The same marker clustering scenario in `react-native-better-maps` and in `react-native-maps` with `react-native-clusterer`.
 
 <table>
   <tr>
+    <th></th>
     <th>react-native-better-maps</th>
     <th>react-native-maps + react-native-clusterer</th>
   </tr>
   <tr>
-    <td>Native MapKit-backed clustering through the Nitro map provider.</td>
-    <td>React Native Maps with JS-side clusterer integration.</td>
+    <td>iOS, Apple Maps</td>
+    <td><img src="./assets/react-native-better-maps-ios-apple-maps.gif" alt="react-native-better-maps clustering on iOS Apple Maps" width="100%" /></td>
+    <td><img src="./assets/react-native-maps-clusterer-ios-apple-maps.gif" alt="react-native-maps with react-native-clusterer on iOS Apple Maps" width="100%" /></td>
   </tr>
   <tr>
-    <td>
-      <img src="./assets/react-native-better-maps-ios-apple-maps.gif" alt="react-native-better-maps clustering on iOS Apple Maps" width="100%" />
-      <br />
-      <a href="./assets/react-native-better-maps-ios-apple-maps.gif">Open GIF</a>
-    </td>
-    <td>
-      <img src="./assets/react-native-maps-clusterer-ios-apple-maps.gif" alt="react-native-maps with react-native-clusterer on iOS Apple Maps" width="100%" />
-      <br />
-      <a href="./assets/react-native-maps-clusterer-ios-apple-maps.gif">Open GIF</a>
-    </td>
+    <td>Android, Google Maps</td>
+    <td><img src="./assets/react-native-better-maps-android-google-maps.gif" alt="react-native-better-maps clustering on Android Google Maps" width="100%" /></td>
+    <td><img src="./assets/react-native-maps-clusterer-android-google-maps.gif" alt="react-native-maps with react-native-clusterer on Android Google Maps" width="100%" /></td>
   </tr>
 </table>
 
-## Android Google Maps clustering comparison
+## Migration
 
-The clips below compare the same Android Google Maps marker clustering scenario
-in `react-native-better-maps` and `react-native-maps` with
-`react-native-clusterer`.
+Remove `react-native-maps`, [install](#installation) this library, then:
 
-<table>
-  <tr>
-    <th>react-native-better-maps</th>
-    <th>react-native-maps + react-native-clusterer</th>
-  </tr>
-  <tr>
-    <td>Native Google Maps-backed clustering through the Nitro map provider.</td>
-    <td>React Native Maps with JS-side clusterer integration.</td>
-  </tr>
-  <tr>
-    <td>
-      <img src="./assets/react-native-better-maps-android-google-maps.gif" alt="react-native-better-maps clustering on Android Google Maps" width="100%" />
-      <br />
-      <a href="./assets/react-native-better-maps-android-google-maps.gif">Open GIF</a>
-    </td>
-    <td>
-      <img src="./assets/react-native-maps-clusterer-android-google-maps.gif" alt="react-native-maps with react-native-clusterer on Android Google Maps" width="100%" />
-      <br />
-      <a href="./assets/react-native-maps-clusterer-android-google-maps.gif">Open GIF</a>
-    </td>
-  </tr>
-</table>
+```diff
+- import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
++ import { MapView, Marker } from 'react-native-better-maps';
+
+  <MapView
+-   provider={PROVIDER_GOOGLE}
++   provider="google"
+-   initialRegion={region}
++   region={region}
+    style={{ flex: 1 }}
+  >
+    <Marker coordinate={coordinate} title="Warsaw" />
+  </MapView>
+```
+
+Imports are named, and a `region` that keeps its value is applied once, so it also serves as the initial region. Custom marker views move to `MarkerView`. [Migrating from react-native-maps](docs/migrating-from-react-native-maps.md) covers methods, region events, markers and GeoJSON.
 
 ## Installation
 
-```bash
-bun add react-native-better-maps react-native-nitro-modules
-```
+iOS 16.0+ and Android 7.0+ (API 24), React Native **0.78+** with the **New Architecture**, and `react-native-nitro-modules` 0.37.0+. Expo SDK 56+ needs a [development build](https://docs.expo.dev/develop/development-builds/introduction/); Expo Go does not work.
 
 ```bash
 npm install react-native-better-maps react-native-nitro-modules
+cd ios && pod install && cd ..
 ```
 
-```bash
-yarn add react-native-better-maps react-native-nitro-modules
-```
+Rebuild the native app after installing. With Expo, install with `npx expo install`, add the config plugin, then run `npx expo prebuild` and `npx expo run:ios` or `run:android`: see [Setup](docs/guides/setup.md).
 
-```bash
-pnpm add react-native-better-maps react-native-nitro-modules
-```
+> [!IMPORTANT]
+> Google Maps needs an API key: always on Android, and on iOS with `provider="google"`. Without one the map stays blank. The Expo config plugin writes the keys and the location permission strings for you; a bare React Native app sets them by hand. See [Setup](docs/guides/setup.md). Apple Maps needs no key.
 
-## Quick start
+## Usage
 
 ```tsx
 import { MapView, Marker, Polyline } from 'react-native-better-maps';
 
-function MyMap() {
+const warsaw = { latitude: 52.2297, longitude: 21.0122 };
+
+export function CityMap() {
   return (
     <MapView
       style={{ flex: 1 }}
-      mapType="standard"
+      region={{ ...warsaw, latitudeDelta: 0.05, longitudeDelta: 0.05 }}
       onRegionChangeComplete={(region, details) =>
         console.log(region, details.isGesture)
       }
     >
-      <Marker
-        coordinate={{ latitude: 52.2297, longitude: 21.0122 }}
-        title="Warsaw"
-        image={require('./assets/pin.png')}
-        anchor={{ x: 0.5, y: 1 }}
-        rotation={45}
-        flat
-        opacity={0.9}
-      />
+      <Marker coordinate={warsaw} title="Warsaw" image={require('./pin.png')} />
       <Polyline
-        coordinates={[
-          { latitude: 52.2297, longitude: 21.0122 },
-          { latitude: 52.237, longitude: 21.017 },
-        ]}
+        coordinates={[warsaw, { latitude: 52.237, longitude: 21.017 }]}
         strokeColor="#FF0000"
         strokeWidth={3}
       />
@@ -178,102 +101,44 @@ function MyMap() {
 }
 ```
 
-## Public API
-
-### Components
-
-| Component    | Description                       |
-| ------------ | --------------------------------- |
-| `MapView`    | Root map container                |
-| `Marker`     | Point annotation                  |
-| `MarkerView` | Marker drawn by live JSX          |
-| `Polyline`   | Line overlay                      |
-| `Polygon`    | Filled area overlay               |
-| `Circle`     | Circular area overlay             |
-| `Geojson`    | GeoJSON FeatureCollection overlay |
-
-### Types
-
-| Type                         | Description                                           |
-| ---------------------------- | ----------------------------------------------------- |
-| `Coordinate`                 | `{ latitude, longitude }`                             |
-| `Point`                      | `{ x, y }` in dp from the map view's top-left corner  |
-| `Region`                     | Center + span                                         |
-| `RegionChangeDetails`        | `{ isGesture }` context for a region change           |
-| `Camera`                     | Position, zoom, heading, pitch                        |
-| `MapType`                    | `'standard' \| 'mutedStandard' \| 'satellite' \| 'hybrid' \| 'terrain'` |
-| `MapProvider`                | `'apple' \| 'google' \| 'openstreetmap' \| 'mapbox'`  |
-| `PoiPressEvent`              | Provider-discriminated native POI press payload       |
-| `ApplePoiPressEvent`         | Apple Maps POI payload with category                  |
-| `GooglePoiPressEvent`        | Google Maps POI payload with place ID                 |
-| `ApplePoiCategory`           | Known MapKit POI categories plus `unknown`            |
-| `PoiCategory`                | `ApplePoiCategory` without `unknown`, for `pointsOfInterest` |
-| `PointsOfInterest`           | `'all' \| 'none' \| { include } \| { exclude }` POI filter |
-| `ApplePoiDetailPresentation` | `'automatic' \| 'callout' \| 'sheet' \| 'openInMaps'` |
-| `MapViewRef`                 | Imperative handle for the camera and screen points    |
-| `MapViewProps`               | Props for `MapView`                                   |
-| `MapViewPropsForProvider`    | Provider-specific `MapView` props                     |
-| `MarkerDescriptor`           | Bulk marker descriptor                                |
-| `MarkerProps`                | Props for `Marker`                                    |
-| `MarkerViewProps`            | Props for `MarkerView`                                |
-| `MarkerViewCluster`          | Cluster passed to `renderCluster`                     |
-| `RenderMarkerViewCluster`    | Type of the `renderCluster` prop                      |
-| `MarkerImage`                | Resolved marker image descriptor                      |
-| `MarkerAnchor`               | Anchor point on marker image (0..1)                   |
-| `MarkerPoint`                | Point offset in dp                                    |
-| `ClusterStyle`               | Cluster badge colors, border and image                |
-| `OverlayEnteringAnimation`   | Marker / marker-cluster entering animation config     |
-| `PolylineProps`              | Props for `Polyline`                                  |
-| `PolygonProps`               | Props for `Polygon`                                   |
-| `CircleProps`                | Props for `Circle`                                    |
-| `GeojsonProps`               | Props for `Geojson`                                   |
-| `GeojsonFeature`             | Feature passed to `Geojson` `onPress`                 |
-| `GeojsonOverlayDescriptors`  | Result of `geojsonToOverlayDescriptors`               |
-
-### Utilities
-
-| Function                                            | Description                                   |
-| --------------------------------------------------- | --------------------------------------------- |
-| `regionFromCoordinate(coord, latDelta?, lonDelta?)` | Create a `Region` from a coordinate           |
-| `distanceBetween(a, b)`                             | Haversine distance in meters                  |
-| `geojsonToOverlayDescriptors(geojson, options?)`    | Convert GeoJSON into bulk overlay descriptors |
+iOS uses Apple Maps and Android Google Maps unless you set `provider`. Markers and shapes can also be passed as arrays through the `markers`, `polylines`, `polygons` and `circles` props: see [Overlays](docs/guides/overlays.md).
 
 ## Documentation
 
-- [Expo setup](docs/expo-setup.md)
-- [Architecture](docs/architecture.md)
-- [GeoJSON overlays](docs/geojson.md)
-- [Live JSX markers](docs/custom-marker-views.md)
-- [Roadmap](docs/roadmap.md)
-- [Contributing](CONTRIBUTING.md)
-- [Code of conduct](CODE_OF_CONDUCT.md)
-- [Security policy](SECURITY.md)
-- [Releasing](RELEASING.md)
-- [ADRs](docs/adr)
+|                                                                              |                                                                                            |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [API reference](docs/api.md)                                                 | Every component, prop, ref method, event and type                                          |
+| [Setup](docs/guides/setup.md)                                                | The Expo config plugin, Google Maps API keys, bare React Native                            |
+| [Map providers](docs/guides/providers.md)                                    | Choosing Apple Maps or Google Maps, provider-specific props, Google Map IDs                |
+| [Camera and region events](docs/guides/camera.md)                            | Moving the camera from code, when its promises settle, screen points, region change events |
+| [Markers](docs/guides/markers.md)                                            | Bitmap marker images, remote image hosts, entering animations                              |
+| [Live JSX markers](docs/guides/live-markers.md)                              | `MarkerView`: markers made of interactive, animated React Native views                     |
+| [Clustering](docs/guides/clustering.md)                                      | Cluster presses and cluster badges                                                         |
+| [Overlays](docs/guides/overlays.md)                                          | Overlay ids, shape presses, re-renders, invalid input                                      |
+| [GeoJSON](docs/guides/geojson.md)                                            | FeatureCollections as markers, polylines and polygons                                      |
+| [Points of interest](docs/guides/points-of-interest.md)                      | Taps on the map's own places, Apple's place details, filtering them                        |
+| [Compatibility](docs/compatibility.md)                                       | Requirements, supported platforms and the capability matrix per provider                   |
+| [Migrating from react-native-maps](docs/migrating-from-react-native-maps.md) | The minimal change, methods, region events, markers, GeoJSON                               |
+| [Upgrading from 1.2](docs/upgrading.md)                                      | Behavior that changed in 1.3.0, and what to do about it                                    |
+| [Limitations](docs/limitations.md)                                           | What the library does not do yet, and what's next                                          |
+| [Troubleshooting](docs/troubleshooting.md)                                   | Blank maps, Google Maps keys, Expo Go, New Architecture errors                             |
+| [Architecture](ARCHITECTURE.md)                                              | Layers, provider adapters and the overlay pipeline; decisions in [docs/adr](docs/adr)      |
+| [Example app](./example)                                                     | Every feature in one Expo app, on both providers                                           |
 
-## Development
+AI coding agents learn this API and the migration from react-native-maps with the [agent skill](https://github.com/gmi-software/better-skills/tree/main/skills/react-native-better-maps): `npx skills add gmi-software/better-skills --skill react-native-better-maps`.
 
-```bash
-# Install dependencies
-bun install
+## Contributing
 
-# Build the library
-bun run build
-
-# Run linting and type checks
-bun run lint
-bun run typecheck
-bun run typecheck:provider-types
-
-# Regenerate Nitro bindings after spec changes
-bun run nitrogen
-
-# Start the example app
-bun run example start
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for the toolchain, native builds, tests and commit conventions. Releases are published from CI, see [RELEASING.md](./RELEASING.md). Report vulnerabilities privately, see [SECURITY.md](./SECURITY.md).
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+MIT, see [LICENSE](./LICENSE).
+
+---
+
+<div align="center">
+
+Built and maintained by [GMI Software](https://gmi.software/open-source). If it saves your map screen, a ⭐ helps other React Native developers find it.
+
+</div>

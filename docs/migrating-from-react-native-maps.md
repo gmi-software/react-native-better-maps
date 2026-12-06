@@ -1,6 +1,50 @@
 # Migrating from react-native-maps
 
-### react-native-maps migration (region events)
+This guide covers the changes most apps need. The full prop-by-prop guide is
+tracked in [#13](https://github.com/gmi-software/react-native-better-maps/issues/13).
+
+## The minimal change
+
+Remove `react-native-maps`, [install](../README.md#installation) this library,
+then:
+
+```diff
+- import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
++ import { MapView, Marker } from 'react-native-better-maps';
+
+  <MapView
+-   provider={PROVIDER_GOOGLE}
++   provider="google"
+-   initialRegion={region}
++   region={region}
+    style={{ flex: 1 }}
+  >
+    <Marker coordinate={coordinate} title="Warsaw" />
+  </MapView>
+```
+
+There is no `initialRegion`. A `region` that keeps the same value is applied
+once: an equal region on a later render moves nothing, so a constant `region`
+works as the initial one. Imports are named, and `provider` takes a string:
+`'apple'` (the iOS default) or `'google'` (the Android default, and on iOS
+after the [Google Maps setup](guides/setup.md)).
+
+## Methods
+
+| react-native-maps                                          | react-native-better-maps                           |
+| ---------------------------------------------------------- | -------------------------------------------------- |
+| `animateCamera(camera, { duration })`                      | `animateCamera(camera, duration)`                  |
+| `animateToRegion(region, duration)`                        | Same                                               |
+| `fitToCoordinates(coordinates, { edgePadding, animated })` | `fitToCoordinates(coordinates, padding, animated)` |
+| `getCamera()`                                              | Same                                               |
+| `pointForCoordinate(coordinate)`                           | Same                                               |
+| `coordinateForPoint(point)`                                | Same                                               |
+
+Durations are in milliseconds, as in react-native-maps. Every camera method
+returns a promise that settles when the camera arrives: see
+[Camera and region events](guides/camera.md).
+
+## Region events
 
 | react-native-maps                                 | react-native-better-maps                             |
 | ------------------------------------------------- | ---------------------------------------------------- |
@@ -12,23 +56,23 @@
 Note the first two rows: `onRegionChange` here fires once, when a move begins, which is
 what `react-native-maps` calls `onRegionChangeStart`.
 
-> **Behavior change after 1.2.1:** both callbacks used to fire only for user gestures, and
-> took the region alone. Code that treated every event as user input should now check
-> `details.isGesture`.
+## Markers
 
-### react-native-maps migration (markers)
+| react-native-maps      | react-native-better-maps |
+| ---------------------- | ------------------------ |
+| `image={require(...)}` | `image={require(...)}`   |
+| `anchor={{ x, y }}`    | `anchor={{ x, y }}`      |
+| `centerOffset`         | `centerOffset`           |
+| `rotation`             | `rotation`               |
+| `flat`                 | `flat`                   |
+| `opacity`              | `opacity`                |
+| Custom RN child views  | `MarkerView` children    |
 
-| react-native-maps      | react-native-better-maps           |
-| ---------------------- | ---------------------------------- |
-| `image={require(...)}` | `image={require(...)}`             |
-| `anchor={{ x, y }}`    | `anchor={{ x, y }}`                |
-| `centerOffset`         | `centerOffset`                     |
-| `rotation`             | `rotation`                         |
-| `flat`                 | `flat`                             |
-| `opacity`              | `opacity`                          |
-| Custom RN child views  | `MarkerView` children              |
+Custom views go in [`MarkerView`](guides/live-markers.md), which needs a fixed
+`width` and `height`. Bitmap markers stay on `Marker`: see
+[Markers](guides/markers.md).
 
-### react-native-maps migration (GeoJSON)
+## GeoJSON
 
 | react-native-maps                  | react-native-better-maps                   |
 | ---------------------------------- | ------------------------------------------ |

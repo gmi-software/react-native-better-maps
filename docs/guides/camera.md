@@ -1,6 +1,9 @@
 # Camera and region events
 
-### Imperative camera API
+Move the camera from code, read where it is, convert between coordinates and
+screen points, and follow every camera move through region change events.
+
+## Imperative camera API
 
 ```tsx
 import { useRef } from 'react';
@@ -76,10 +79,10 @@ Durations are in milliseconds, for `animateCamera` and `animateToRegion`
 alike, as in react-native-maps. Both default to `250`, and `0` moves the camera
 without animating, as does a negative duration or one that is not a finite
 number. Releases up to and including 1.2.1 take `animateCamera` durations in
-seconds; 2.0.0 is the first release that takes milliseconds, so multiply a
+seconds; 1.3.0 is the first release that takes milliseconds, so multiply a
 duration passed to it by 1000 when upgrading from 1.2.1 or earlier.
 
-#### When the ref is usable
+### When the ref is usable
 
 The native map is created after React commits, so `mapRef.current` is populated
 before there is anything native behind it. Calls made in that window are held
@@ -118,7 +121,7 @@ builds wrapped in React's `<StrictMode>` see this on every mount: React tears
 the effect down and sets it up again, the first call is rejected by that
 teardown, and the second one does the work.
 
-#### When the camera promises settle
+### When the camera promises settle
 
 `animateCamera`, `animateToRegion` and `fitToCoordinates` resolve when the camera
 has arrived, not when the animation is handed to the map. `setCamera` moves
@@ -134,13 +137,7 @@ the map ignores touches until the animation ends.)
 
 `fitToCoordinates` animates unless `animated` is `false`, on every provider.
 
-> **Behavior change in 2.0.0:** on Android, `fitToCoordinates` without
-> `animated` used to jump to the fit. It now animates, as on iOS.
-
-> **Behavior change after 1.2.1:** these promises used to resolve as soon as the
-> animation started, so `await` returned with the camera still at its old position.
-
-#### Screen points
+### Screen points
 
 `pointForCoordinate` and `coordinateForPoint` convert between a coordinate and a
 position on the map view, which is what placing React Native content exactly
@@ -185,7 +182,11 @@ function LabelledMap() {
         // The map fills this parent, so a point on the map is also a position in it.
         <Text
           pointerEvents="none"
-          style={{ position: 'absolute', left: labelPoint.x, top: labelPoint.y }}
+          style={{
+            position: 'absolute',
+            left: labelPoint.x,
+            top: labelPoint.y,
+          }}
         >
           Warsaw
         </Text>

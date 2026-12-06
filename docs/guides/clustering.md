@@ -1,5 +1,11 @@
 # Clustering
 
+With `clusteringEnabled`, the map groups nearby markers, `Marker` and
+`MarkerView` alike, into clusters as the camera moves. This guide covers what
+pressing a cluster does and how its badge looks. To draw clusters with JSX, see
+[`renderCluster`](live-markers.md); to animate them in, see
+[Marker entering animations](markers.md#marker-entering-animations).
+
 ## Cluster press
 
 With `clusteringEnabled`, pressing a cluster calls `onClusterPress` with the ids of its markers and the cluster's coordinate, then zooms the camera to fit those markers. Set `clusterPressBehavior="none"` to keep the camera still, for example when the app opens a list or bottom sheet for the cluster instead:

@@ -1,30 +1,9 @@
 # Overlays
 
-## Re-renders
-
-Nitro compares view props by reference identity, so a prop rebuilt from unchanged data would still be re-serialized across JSI and re-applied to the native map. `MapView` guards against that on your behalf:
-
-- Overlay arrays - whether they come from `<Marker />` children or the bulk `markers` / `polylines` / `polygons` / `circles` props - are compared field by field. Passing a freshly built array with identical content costs one comparison and nothing else.
-- `markerEnteringAnimation`, `clusterEnteringAnimation` and `clusterStyle` are compared the same way, so an inline `{ preset: 'fade' }` object is fine.
-- Event handlers are wrapped once per handler identity rather than once per render, and the internal `hybridRef` wrapper is created once per mount.
-
-A re-render of the component holding the `MapView` therefore reaches native with no dirty props at all when nothing actually changed. What is left is yours to control: an arrow function created inline in JSX (`onPress={() => …}`) is a new handler on every render, so wrap it in `useCallback` if the surrounding component re-renders often.
-
-Descriptors and the objects inside them are treated as immutable. Mutating a coordinate or a descriptor you already handed to `MapView` is **not** picked up, because the comparison sees the same object on both sides - build a new object instead:
-
-```tsx
-// Not picked up - the same coordinate object is mutated in place.
-marker.coordinate.latitude = 52.5;
-
-// Picked up.
-setMarkers((current) =>
-  current.map((m) =>
-    m.id === 'm1'
-      ? { ...m, coordinate: { ...m.coordinate, latitude: 52.5 } }
-      : m,
-  ),
-);
-```
+How markers, polylines, polygons and circles are identified, when shapes report
+presses, what a re-render costs, and what happens to input the map cannot draw.
+This applies to overlay children (`<Marker>`, `<Polyline>`, …) and to the bulk
+`markers`, `polylines`, `polygons` and `circles` props alike.
 
 ## Overlay ids
 
@@ -72,7 +51,31 @@ A polyline, polygon or circle reports taps only when it is tappable. A `<Polylin
 
 A tap on a shape that is not tappable passes through to the map and fires `onPress`.
 
-> **Behavior change after 1.2.1:** circles used to be tappable by default on Apple Maps and on Google Maps for Android, but not on Google Maps for iOS. They now default to not tappable on every provider, like polylines and polygons. If you handle presses on bulk `circles`, or on `<Circle>` children without `onPress`, through `onCirclePress`, add `tappable: true` to them.
+## Re-renders
+
+Nitro compares view props by reference identity, so a prop rebuilt from unchanged data would still be re-serialized across JSI and re-applied to the native map. `MapView` guards against that on your behalf:
+
+- Overlay arrays - whether they come from `<Marker />` children or the bulk `markers` / `polylines` / `polygons` / `circles` props - are compared field by field. Passing a freshly built array with identical content costs one comparison and nothing else.
+- `markerEnteringAnimation`, `clusterEnteringAnimation` and `clusterStyle` are compared the same way, so an inline `{ preset: 'fade' }` object is fine.
+- Event handlers are wrapped once per handler identity rather than once per render, and the internal `hybridRef` wrapper is created once per mount.
+
+A re-render of the component holding the `MapView` therefore reaches native with no dirty props at all when nothing actually changed. What is left is yours to control: an arrow function created inline in JSX (`onPress={() => …}`) is a new handler on every render, so wrap it in `useCallback` if the surrounding component re-renders often.
+
+Descriptors and the objects inside them are treated as immutable. Mutating a coordinate or a descriptor you already handed to `MapView` is **not** picked up, because the comparison sees the same object on both sides - build a new object instead:
+
+```tsx
+// Not picked up - the same coordinate object is mutated in place.
+marker.coordinate.latitude = 52.5;
+
+// Picked up.
+setMarkers((current) =>
+  current.map((m) =>
+    m.id === 'm1'
+      ? { ...m, coordinate: { ...m.coordinate, latitude: 52.5 } }
+      : m,
+  ),
+);
+```
 
 ## Invalid input
 

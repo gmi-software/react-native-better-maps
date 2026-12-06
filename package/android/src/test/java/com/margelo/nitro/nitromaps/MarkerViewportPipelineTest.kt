@@ -102,6 +102,22 @@ class MarkerViewportPipelineTest {
   }
 
   @Test
+  fun `a query past the antimeridian counts each marker once`() {
+    // The query runs to 180.15 degrees. Both halves of the index's wrapped column range clamp to
+    // the dataset's single column, so it used to be read twice.
+    val nearTheAntimeridian = LatLngBounds(LatLng(-1.0, 177.5), LatLng(1.0, 179.5))
+
+    val cluster =
+      clustersIn(
+        nearTheAntimeridian,
+        marker(id = "a", coordinate = Coordinate(latitude = 0.0, longitude = 179.4)),
+        marker(id = "b", coordinate = Coordinate(latitude = 0.0, longitude = 179.4)),
+      )
+
+    assertEquals(listOf("a", "b"), (cluster.single() as ClusterElement.Cluster).memberIds)
+  }
+
+  @Test
   fun `a marker that opts out of clustering is dropped off screen too`() {
     val elements =
       clustersIn(

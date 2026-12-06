@@ -108,9 +108,15 @@ internal class MarkerSpatialIndex(
       return (colStart..colEnd).toList()
     }
 
-    val firstRange = clampedColumn(wrappedMin) until side
-    val secondRange = 0..clampedColumn(wrappedMax)
-    return firstRange.toList() + secondRange.toList()
+    val firstStart = clampedColumn(wrappedMin)
+    val secondEnd = clampedColumn(wrappedMax)
+    // Clamping to the dataset's extent can make the two halves overlap, for example when every
+    // marker sits on one side of the antimeridian. Their union is then every column, and listing
+    // both halves would return the shared columns' markers twice.
+    if (secondEnd >= firstStart) {
+      return (0 until side).toList()
+    }
+    return (firstStart until side).toList() + (0..secondEnd).toList()
   }
 
   private fun wrapLongitude(lon: Double): Double {

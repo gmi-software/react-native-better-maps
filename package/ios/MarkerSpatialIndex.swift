@@ -99,9 +99,15 @@ final class MarkerSpatialIndex {
       return Array(colStart...colEnd)
     }
 
-    let firstRange = clampedColumn(wrappedMin)...cellsPerSide - 1
-    let secondRange = 0...clampedColumn(wrappedMax)
-    return Array(firstRange) + Array(secondRange)
+    let firstStart = clampedColumn(wrappedMin)
+    let secondEnd = clampedColumn(wrappedMax)
+    // Clamping to the dataset's extent can make the two halves overlap, for example when every
+    // marker sits on one side of the antimeridian. Their union is then every column, and listing
+    // both halves would return the shared columns' markers twice.
+    if secondEnd >= firstStart {
+      return Array(0..<cellsPerSide)
+    }
+    return Array(firstStart..<cellsPerSide) + Array(0...secondEnd)
   }
 
   private func wrapLongitude(_ lon: Double) -> Double {

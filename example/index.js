@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import App from './App';
-import { BenchApp } from './bench/BenchApp';
 import { readLaunchArgumentConfig, readUrlConfig } from './bench/config';
 
 // The map benchmark (docs/benchmarks.md) starts instead of the example app
 // when iOS launch arguments or a `com.nitromaps.example://bench?…` link ask
-// for it.
+// for it. `bench/config` imports only react-native; the benchmark itself
+// (react-native-maps, react-native-clusterer, the frame recorder) is required
+// on that path only, so the example app never loads it.
 const launchConfig = readLaunchArgumentConfig();
 
 registerRootComponent(function Root() {
@@ -30,6 +31,7 @@ registerRootComponent(function Root() {
   }, []);
 
   if (benchConfig != null) {
+    const { BenchApp } = require('./bench/BenchApp');
     return <BenchApp config={benchConfig} />;
   }
   return (

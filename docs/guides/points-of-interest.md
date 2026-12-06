@@ -85,7 +85,7 @@ Apple MapKit can present its own place details for a selected point of interest 
 
 `PoiCategory` is `ApplePoiCategory` without `unknown`.
 
-- **Apple MapKit** filters by category through `MKPointOfInterestFilter`. The prop overrides the POI rules in `customMapStyle`; without it, a style that turns any `poi` feature off still hides every POI. Categories added in iOS 18 (such as `beauty`, `castle` or `hiking`) are skipped on iOS 16 and 17. Satellite maps show no POIs either way.
+- **Apple MapKit** filters by category through `MKPointOfInterestFilter`. The prop overrides the POI rules in `customMapStyle`; without it, a style rule that turns `poi`, `poi.business`, `poi.park`, `poi.medical`, `poi.school` or `poi.sports_complex` off hides every POI. Rules for other `poi.*` types, such as `poi.attraction`, are ignored. Categories added in iOS 18 (such as `beauty`, `castle` or `hiking`) are skipped on iOS 16 and 17. Satellite maps show no POIs either way.
 - **Google Maps** has no category filter, so the prop becomes style rules. They come before your `customMapStyle` rules, so a rule of yours for the same feature wins. Google groups POIs more coarsely, and each category stands for its group:
 
   | Google feature type    | Categories                                                                                                                                                                                                                                                                                                  |

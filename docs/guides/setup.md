@@ -13,25 +13,27 @@ Expo Go cannot load the native map. The supported Expo SDKs are listed in
 
 ### Config plugin
 
-Add the plugin to `app.config.js` (this example reads the key from `process.env`; in `app.json`, write the same `plugins` entry with the key as a string):
+Add the plugin to `app.config.js`. This example reads the key from `process.env`.
+Exported as a function, it receives your `app.json` config as `config` and keeps
+it, plugins included; an exported object would replace it. In `app.json` alone,
+write the same `plugins` entry with the key as a string.
 
 ```js
-/** @type {import('expo/config').ExpoConfig} */
-module.exports = {
-  expo: {
-    // ...your existing config
-    plugins: [
-      [
-        'react-native-better-maps',
-        {
-          googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
-          locationPermission:
-            'Allow $(PRODUCT_NAME) to use your location for map features.',
-        },
-      ],
+/** @param {{ config: import('expo/config').ExpoConfig }} context */
+module.exports = ({ config }) => ({
+  ...config,
+  plugins: [
+    ...(config.plugins ?? []),
+    [
+      'react-native-better-maps',
+      {
+        googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
+        locationPermission:
+          'Allow $(PRODUCT_NAME) to use your location for map features.',
+      },
     ],
-  },
-};
+  ],
+});
 ```
 
 | Option                     | Type              | Default | Description                                                                                                                                                                                                                                                   |
@@ -72,6 +74,10 @@ set `iosGoogleMapsApiKey`, or prebuild removes the iOS key and the Google Maps
 SDK linkage.
 
 ### Prebuild and run
+
+`--clean` deletes the `ios` and `android` folders and generates them again, so
+commit or move any changes you made in them by hand first. To keep them, run
+`npx expo prebuild` without `--clean`.
 
 ```bash
 npx expo prebuild --clean

@@ -32,11 +32,11 @@ Markers support custom bitmap icons with positioning and styling options:
 
 Supported image sources:
 
-| Source        | Example                | Notes                                                               |
-| ------------- | ---------------------- | ------------------------------------------------------------------- |
-| Bundled asset | `require('./pin.png')` | Resolved on JS side before crossing Nitro                           |
-| Local URI     | `{ uri: 'file:///…' }` | Platform file paths                                                 |
-| Remote URL    | `{ uri: 'https://…' }` | Async fetch with in-memory cache; the host is restricted, see below |
+| Source        | Example                | Notes                                                  |
+| ------------- | ---------------------- | ------------------------------------------------------ |
+| Bundled asset | `require('./pin.png')` | Resolved on JS side before crossing Nitro              |
+| Local URI     | `{ uri: 'file:///…' }` | Platform file paths                                    |
+| Remote URL    | `{ uri: 'https://…' }` | Async fetch, cached; the host is restricted, see below |
 
 ### Remote image hosts
 
@@ -48,7 +48,8 @@ redirect target is checked the same way, so a permitted host cannot forward the 
 one, and a redirect from `https` to `http` is not followed. This guards the common case of a
 marker icon URL arriving as data from an API.
 
-Android also checks the address the connection is actually made to, before it sends the request.
+Android also checks the address the connection is actually made to, before it sends the request,
+when it connects directly. Through a proxy, the proxy resolves the host, so only the URL is checked.
 iOS checks the name only: `URLSession` resolves it again to connect, so a DNS answer that changes
 in between is not re-checked there. Reaching the network the device itself is on still needs the
 user's Local Network permission on iOS.
@@ -66,15 +67,15 @@ bytes as a local file, or proxy it through a public endpoint.
 
 Additional props:
 
-| Prop           | Default            | Description                                                                 |
-| -------------- | ------------------ | --------------------------------------------------------------------------- |
-| `anchor`       | `{ x: 0.5, y: 1 }` | Point on the image aligned to the coordinate                                |
-| `centerOffset` | —                  | Extra offset in dp (MapKit-style)                                           |
-| `rotation`     | `0`                | Clockwise rotation in degrees                                               |
-| `flat`         | `false`            | Rotate with map plane (Google Maps; MapKit approximates via view transform) |
-| `opacity`      | `1`                | Marker opacity from 0 to 1                                                  |
-| `markerColor`  | —                  | Color applied to the default marker                                         |
-| `zIndex`       | —                  | Drawing order relative to other map overlays                                |
+| Prop           | Default            | Description                                                                                                                                |
+| -------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `anchor`       | `{ x: 0.5, y: 1 }` | Point on the image aligned to the coordinate                                                                                               |
+| `centerOffset` | —                  | Extra offset in dp (MapKit-style)                                                                                                          |
+| `rotation`     | `0`                | Clockwise rotation in degrees                                                                                                              |
+| `flat`         | `false`            | Lie flat on the map and turn with it (Google Maps). Apple Maps has no flat markers: it draws a flat marker upright, without its `rotation` |
+| `opacity`      | `1`                | Marker opacity from 0 to 1                                                                                                                 |
+| `markerColor`  | —                  | Color applied to the default marker                                                                                                        |
+| `zIndex`       | —                  | Drawing order relative to other map overlays                                                                                               |
 
 Platform notes:
 
@@ -82,12 +83,12 @@ Platform notes:
 - Display size: an explicit `width` and `height` (in dp) win. Without them, `scale` maps the bitmap's pixels to dp, so a 50×82 px remote image with `scale: 2` draws at 25×41 dp on every device. Without either, a remote image keeps its pixel size.
 - Retina assets: pass `require()` and let Metro resolve `@2x`/`@3x`; it fills in `width`/`height` for you.
 - Until its image is ready, or after the load failed, a marker with `image` is invisible rather than the default pin. Changing `image` keeps the current image until the new one is ready, and a cached image is swapped in place. Failed loads log one warning per image (tag/category `NitroMaps`).
-- Remote URLs use a basic in-memory cache only (no disk persistence).
+- Remote images are cached in memory once decoded. Android keeps nothing on disk. On iOS the download goes through a default `URLSession`, whose shared URL cache can also store cacheable responses on disk.
 - `Marker` takes no React children (`<Marker><View /></Marker>`); draw custom views with [`MarkerView`](live-markers.md).
 
 ## Large marker sets
 
-Up to 500 markers, every marker is drawn. Above 500, and whenever
+Without clustering, up to 500 markers are all drawn. Above 500, and whenever
 `clusteringEnabled` is set, the map works out which markers to draw as the camera
 moves, off the main thread. `Marker` and `MarkerView` count alike,
 whether they come from children or from the bulk `markers` prop.
@@ -134,6 +135,6 @@ For thousands of markers that should all stay visible, turn on clustering.
 
 When no animation prop is set, the default is `system`: each provider keeps its native entering behavior. Explicit presets (`fade`, `fade-scale`) are the cross-provider contract. `fade-scale` may gracefully fall back to `fade` on SDK marker surfaces that do not support efficient scaling.
 
-Explicit configs use milliseconds. `duration` defaults to `180`, `delay` defaults to `0`, and both values are clamped to `0..3000` before they reach the native provider. `reduceMotion` defaults to `system`, which disables explicit animations when the platform Reduced Motion setting asks for it. Use `never` only when the app intentionally ignores that setting for this overlay.
+Explicit configs use milliseconds. `duration` defaults to `180`, `delay` defaults to `0`, and both values are clamped to `0..3000` before they reach the native provider. One exception: Google Maps on iOS draws the `fade` preset with the SDK's own fade-in, which ignores `duration` and `delay`. `reduceMotion` defaults to `system`, which disables explicit animations when the platform Reduced Motion setting asks for it. Use `never` only when the app intentionally ignores that setting for this overlay.
 
 On Google Maps providers, marker and cluster entering animations can reduce UI-thread frame rate when a large viewport refresh adds many markers at once. The provider caps animated markers per refresh and may show the remaining markers immediately to preserve map gesture performance. For very large marker sets, prefer clustering, shorter durations, or `markerEnteringAnimation={false}` / `clusterEnteringAnimation={false}` when smooth gestures are more important than entrance motion.

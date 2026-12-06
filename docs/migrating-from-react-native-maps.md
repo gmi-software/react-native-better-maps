@@ -69,6 +69,12 @@ what `react-native-maps` calls `onRegionChangeStart`.
 | `opacity`              | `opacity`                |
 | Custom RN child views  | `MarkerView` children    |
 
+`anchor` and `centerOffset` apply on every provider here. In `react-native-maps`,
+`anchor` works on Google Maps only and `centerOffset` on Apple Maps only, so an
+app that sets both, one per platform, gets both offsets added after migrating:
+keep one of them. Without either, an image's bottom center sits on the
+coordinate. `flat` lies flat on Google Maps only, as before.
+
 Custom views go in [`MarkerView`](guides/live-markers.md), which needs a fixed
 `width` and `height`. Bitmap markers stay on `Marker`: see
 [Markers](guides/markers.md).

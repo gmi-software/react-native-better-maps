@@ -66,8 +66,10 @@ item against your app. Items without a migration step need no change.
   both. **Migration:** if you passed `scale` and sized your bitmaps around the
   old result, drop `scale` or set `width` and `height`.
   ([#218](https://github.com/gmi-software/react-native-better-maps/pull/218))
-- **A marker with `image` stays invisible until the image is ready.** It used
-  to show the default pin while the image loaded, and after a failed load.
+- **A marker with `image` stays invisible until its first image is ready.** It
+  used to show the default pin while the image loaded, and after a failed
+  load. A marker whose `image` changes keeps showing the old image until the
+  new one is ready.
   ([#218](https://github.com/gmi-software/react-native-better-maps/pull/218))
 
 ## Clustering
@@ -85,5 +87,6 @@ item against your app. Items without a migration step need no change.
 
 ## Dependencies
 
-- **`react-native-nitro-modules` 0.37.0 or later is required** (was 0.35.0).
-  ([#219](https://github.com/gmi-software/react-native-better-maps/pull/219))
+- **`react-native-nitro-modules` 0.37.2 or later is required** (was 0.35.0).
+  ([#219](https://github.com/gmi-software/react-native-better-maps/pull/219),
+  [#234](https://github.com/gmi-software/react-native-better-maps/pull/234))

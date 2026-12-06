@@ -56,7 +56,11 @@ internal class MapOverlayController(
   private var datasetGeneration: Int = 0
   private val refreshInbox = RefreshInbox()
 
-  /** Used on the compute thread only; [clear] starts a new one with the new thread. */
+  /**
+   * One per dataset, made in [advanceDatasetGeneration]. A refresh carries the one current when it
+   * was asked for, so a task left over from a replaced dataset or compute thread can only fill a
+   * lookup nothing else holds.
+   */
   private var keyLookup = MarkerKeyLookup()
   private var viewWidthPx: Int = 0
   private var viewHeightPx: Int = 0
@@ -189,7 +193,6 @@ internal class MapOverlayController(
     refreshInbox.discardPending()
     computeExecutor.shutdownNow()
     computeExecutor = Executors.newSingleThreadExecutor()
-    keyLookup = MarkerKeyLookup()
   }
 
   fun setMarkers(descriptors: Array<MarkerDescriptor>?) {
@@ -311,10 +314,9 @@ internal class MapOverlayController(
   private fun advanceDatasetGeneration() {
     datasetGeneration += 1
     refreshInbox.recordDataset(datasetGeneration)
-    // The lookup holds the previous dataset's markers, which a small or empty dataset, drawn
-    // without the compute thread, would never replace.
-    val lookup = keyLookup
-    executeCompute { lookup.clear() }
+    // A new lookup rather than clearing the old one: a task from before the change can still be
+    // building it, and would fill it again with the previous dataset's markers.
+    keyLookup = MarkerKeyLookup()
   }
 
   /**

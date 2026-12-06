@@ -231,17 +231,6 @@ class MarkerDisplayBudgetTest {
   }
 
   @Test
-  fun `a cleared lookup lets go of its markers`() {
-    val lookup = MarkerKeyLookup()
-    val first = lookup.markers(1, city.asList())
-
-    lookup.clear()
-
-    // Rebuilt rather than served from the cache, even for the same dataset.
-    assertTrue(first !== lookup.markers(1, city.asList()))
-  }
-
-  @Test
   fun `two threads using one lookup each get their own dataset`() {
     // A compute task from before MapOverlayController.clear can run next to the new thread's.
     val lookup = MarkerKeyLookup()

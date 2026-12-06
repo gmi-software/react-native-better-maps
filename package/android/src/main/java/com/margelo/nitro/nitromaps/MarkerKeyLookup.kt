@@ -2,12 +2,13 @@ package com.margelo.nitro.nitromaps
 
 /**
  * The markers of one dataset by diff key, for the refreshes that keep markers which left the view
- * (see [MarkerViewportFilter.keptMarkers]). Built the first time a refresh needs it and rebuilt for
- * each new dataset, never for a dataset it already holds.
+ * (see [MarkerViewportFilter.keptMarkers]). Built the first time a refresh needs it, then reused.
+ * [MapOverlayController] makes a new one for each dataset, so a replaced dataset's markers go with
+ * the last refresh that holds them.
  *
- * [MapOverlayController] uses it from its compute thread. It is synchronized all the same: a task
- * already running when [MapOverlayController.clear] replaces that thread can still take a later
- * refresh, and then runs next to the new thread's.
+ * Refreshes use it on the compute thread. It is synchronized all the same: a task already running
+ * when [MapOverlayController.clear] replaces that thread can still take a later refresh, and then
+ * runs next to the new thread's.
  */
 internal class MarkerKeyLookup {
   private var datasetGeneration: Int? = null
@@ -28,13 +29,6 @@ internal class MarkerKeyLookup {
       datasetGeneration = generation
     }
     return markersByKey
-  }
-
-  /** Lets go of the markers, so a replaced dataset is not held until the next refresh that keeps one. */
-  @Synchronized
-  fun clear() {
-    markersByKey = emptyMap()
-    datasetGeneration = null
   }
 }
 

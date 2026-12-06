@@ -146,7 +146,7 @@ final class MapOverlayController {
     }
 
     markerPipeline.reapply(
-      displayedVersions: displayedVersions,
+      displayedVersions: { [weak self] in self?.displayedVersions ?? [:] },
       region: mapView.region,
       viewSize: mapView.bounds.size,
       apply: { [weak self] diff in
@@ -161,7 +161,7 @@ final class MapOverlayController {
       return
     }
     markerPipeline.refreshNow(
-      displayedVersions: displayedVersions,
+      displayedVersions: { [weak self] in self?.displayedVersions ?? [:] },
       region: mapView.region,
       viewSize: mapView.bounds.size,
       apply: { [weak self] diff in
@@ -177,7 +177,7 @@ final class MapOverlayController {
     }
 
     markerPipeline.scheduleViewportRefresh(
-      displayedVersions: displayedVersions,
+      displayedVersions: { [weak self] in self?.displayedVersions ?? [:] },
       region: mapView.region,
       viewSize: mapView.bounds.size,
       immediate: immediate,

@@ -2,10 +2,6 @@ package com.margelo.nitro.nitromaps
 
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
-import kotlin.math.floor
-import kotlin.math.log2
-import kotlin.math.pow
-import kotlin.math.roundToInt
 
 /** A single display element: an individual marker or a cluster badge. */
 internal sealed interface ClusterElement {
@@ -47,8 +43,9 @@ internal sealed interface ClusterElement {
  * Grid-based marker clustering computed in geographic space.
  *
  * Pure function over descriptor data (no map projection), so it is safe to call
- * from a background thread. Output is bounded by the number of grid cells that
- * fit on screen, keeping per-frame Google Maps work small and constant.
+ * from a background thread. Output is bounded by the number of grid cells
+ * around the screen (see [ClusterGrid]), however far the dataset reaches,
+ * keeping per-frame Google Maps work small and constant.
  *
  * Every coordinate must be placeable: a `NaN` one joins a cluster whose
  * `LatLngBounds` throws. [MarkerRenderState] drops those on the way in.
@@ -96,56 +93,75 @@ internal object MarkerClusterEngine {
     return wrapped
   }
 
-  /**
-   * Snaps a cell size (degrees) to the nearest power of two so small zoom
-   * changes keep the same absolute grid.
-   */
-  private fun quantize(value: Double): Double {
-    if (value <= 0 || !value.isFinite()) {
-      return 1.0
-    }
-    return 2.0.pow(log2(value).roundToInt())
+  fun grid(
+    bounds: LatLngBounds,
+    viewWidthPx: Int,
+    viewHeightPx: Int,
+    density: Float,
+    padding: Double = ClusterGrid.DEFAULT_PADDING,
+  ): ClusterGrid {
+    val sw = bounds.southwest
+    val ne = bounds.northeast
+    val longitudeDelta = longitudeSpan(sw, ne)
+    return ClusterGrid(
+      centerLatitude = (sw.latitude + ne.latitude) / 2,
+      centerLongitude = sw.longitude + longitudeDelta / 2,
+      latitudeDelta = ne.latitude - sw.latitude,
+      longitudeDelta = longitudeDelta,
+      viewWidth = viewWidthPx.toDouble(),
+      viewHeight = viewHeightPx.toDouble(),
+      cellSide = CELL_DP * density,
+      padding = padding,
+      // Across the antimeridian `clusters` measures longitudes from the west edge.
+      longitudeDomainStart = if (wrapsLongitude(sw, ne)) sw.longitude - 180.0 else -180.0,
+    )
   }
 
+  /** One clustering refresh: queries [index] for the cells the grid keeps and clusters what it returns. */
+  fun viewportClusters(
+    index: MarkerSpatialIndex,
+    bounds: LatLngBounds,
+    viewWidthPx: Int,
+    viewHeightPx: Int,
+    density: Float,
+  ): List<ClusterElement> {
+    val grid = grid(bounds, viewWidthPx, viewHeightPx, density)
+    val window = grid.window
+    val candidates =
+      if (window != null) {
+        val kept = LatLngBounds(LatLng(window.south, window.west), LatLng(window.north, window.east))
+        index.candidates(kept, padding = 0.0)
+      } else {
+        index.candidates(bounds)
+      }
+    return clusters(candidates, bounds, viewWidthPx, viewHeightPx, density, grid)
+  }
+
+  /**
+   * Buckets [candidates] into the cells of [grid]. Markers outside the cells [grid] keeps are
+   * dropped, those that opt out of clustering included.
+   */
   fun clusters(
     candidates: List<MarkerDescriptor>,
     bounds: LatLngBounds,
     viewWidthPx: Int,
     viewHeightPx: Int,
     density: Float,
+    grid: ClusterGrid = grid(bounds, viewWidthPx, viewHeightPx, density),
   ): List<ClusterElement> {
     if (candidates.isEmpty()) {
       return emptyList()
     }
 
-    val singles = ArrayList<ClusterElement>()
-    val clusterableCandidates = ArrayList<MarkerDescriptor>()
-    for (descriptor in candidates) {
-      if (descriptor.clusterable == false) {
-        singles.add(ClusterElement.Single(descriptor))
-      } else {
-        clusterableCandidates.add(descriptor)
-      }
-    }
-
-    if (clusterableCandidates.isEmpty()) {
-      return singles
-    }
-
-    val cellPx = CELL_DP * density
-    val cols = maxOf(1, (viewWidthPx / cellPx).toInt())
-    val rows = maxOf(1, (viewHeightPx / cellPx).toInt())
     val sw = bounds.southwest
-    val ne = bounds.northeast
-    val wraps = wrapsLongitude(sw, ne)
-    // Quantize cell size and anchor the grid to absolute (0,0) coordinates so
-    // cells stay fixed to geography while panning — clusters don't churn or
-    // "swim", only re-forming when the zoom level crosses an octave.
-    val cellLat = quantize((ne.latitude - sw.latitude) / rows)
-    val cellLon = quantize(longitudeSpan(sw, ne) / cols)
+    val wraps = wrapsLongitude(sw, bounds.northeast)
+    val cellLat = grid.cellLatitude
+    val cellLon = grid.cellLongitude
+    val window = grid.window
 
+    val singles = ArrayList<ClusterElement>()
     val buckets = HashMap<String, Bucket>()
-    for (descriptor in clusterableCandidates) {
+    for (descriptor in candidates) {
       val lat = descriptor.coordinate.latitude
       val lon =
         if (wraps) {
@@ -153,8 +169,16 @@ internal object MarkerClusterEngine {
         } else {
           descriptor.coordinate.longitude
         }
-      val row = floor(lat / cellLat).toInt()
-      val col = floor(lon / cellLon).toInt()
+      val row = ClusterGrid.cell(lat, cellLat)
+      val col = ClusterGrid.cell(lon, cellLon)
+      // Decided by the bucket's own cell, so a kept cell keeps all its markers.
+      if (window != null && !window.contains(row, col)) {
+        continue
+      }
+      if (descriptor.clusterable == false) {
+        singles.add(ClusterElement.Single(descriptor))
+        continue
+      }
       val key = "$row:$col"
       val bucket = buckets.getOrPut(key) { Bucket() }
       bucket.key = key
@@ -169,6 +193,10 @@ internal object MarkerClusterEngine {
         bucket.first = descriptor
       }
       bucket.memberIds.add(descriptor.id)
+    }
+
+    if (buckets.isEmpty()) {
+      return singles
     }
 
     val merged =

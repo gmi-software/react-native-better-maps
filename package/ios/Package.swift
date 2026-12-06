@@ -44,6 +44,10 @@ let package = Package(
       name: "NitroMapsPoiFilter",
       path: "PoiFilter"
     ),
+    .target(
+      name: "NitroMapsClusterGrid",
+      path: "ClusterGrid"
+    ),
     .testTarget(
       name: "NitroMapsCameraTests",
       dependencies: ["NitroMapsCamera"],
@@ -89,6 +93,11 @@ let package = Package(
       name: "NitroMapsPoiFilterTests",
       dependencies: ["NitroMapsPoiFilter"],
       path: "Tests/PoiFilter"
+    ),
+    .testTarget(
+      name: "NitroMapsClusterGridTests",
+      dependencies: ["NitroMapsClusterGrid"],
+      path: "Tests/ClusterGrid"
     ),
   ]
 )

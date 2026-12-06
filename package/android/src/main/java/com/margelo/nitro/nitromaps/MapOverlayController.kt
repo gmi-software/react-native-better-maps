@@ -276,17 +276,16 @@ internal class MapOverlayController(
   }
 
   private fun computeViewportDiff(request: ViewportRefreshRequest): MarkerRenderDiff {
-    val candidates = request.index.candidates(request.bounds)
     val elements: List<ClusterElement> = if (request.clustering) {
-      MarkerClusterEngine.clusters(
-        candidates,
+      MarkerClusterEngine.viewportClusters(
+        request.index,
         request.bounds,
         request.widthPx,
         request.heightPx,
         density,
       )
     } else {
-      MarkerViewportFilter.displaySubset(candidates, request.bounds, request.latitudeSpan)
+      MarkerViewportFilter.displaySubset(request.index.candidates(request.bounds), request.bounds, request.latitudeSpan)
         .map { ClusterElement.Single(it) }
     }
 

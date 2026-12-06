@@ -62,7 +62,7 @@ Imports are named, and a `region` that keeps its value is applied once, so it al
 
 ## Installation
 
-iOS 16.0+ and Android 7.0+ (API 24), React Native **0.78+** with the **New Architecture**, and `react-native-nitro-modules` 0.37.0+. Expo SDK 56+ needs a [development build](https://docs.expo.dev/develop/development-builds/introduction/); Expo Go does not work.
+iOS 16.0+ and Android 7.0+ (API 24), React Native **0.78+** with the **New Architecture**, and `react-native-nitro-modules` 0.37.2+. Expo SDK 56+ needs a [development build](https://docs.expo.dev/develop/development-builds/introduction/); Expo Go does not work.
 
 ```bash
 npm install react-native-better-maps react-native-nitro-modules

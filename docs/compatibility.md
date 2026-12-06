@@ -6,7 +6,7 @@
 | ------------------------- | ----------------------------------------------------------------------------------- |
 | React Native              | `0.78+`                                                                             |
 | React Native architecture | New Architecture enabled                                                            |
-| Nitro Modules             | `react-native-nitro-modules >=0.37.0`                                               |
+| Nitro Modules             | `react-native-nitro-modules >=0.37.2`                                               |
 | iOS                       | `16.0+`                                                                             |
 | Android                   | `minSdkVersion 24+`                                                                 |
 | Expo                      | SDK 56+ (SDK 58 builds in CI, device check pending); development build, not Expo Go |

@@ -9,7 +9,7 @@ the id rules below are for children. An entry of a bulk prop has a required
 
 ## Overlay ids
 
-Every overlay child has an id: native code diffs overlays by it, and `onMarkerPress`, `onMarkerDragEnd`, `onClusterPress`, `onPolylinePress`, `onPolygonPress` and `onCirclePress` report it. `MapView` takes the first of:
+Every overlay child has an id: native code diffs overlays by it, and `onMarkerPress`, `onMarkerDragEnd`, `onPolylinePress`, `onPolygonPress` and `onCirclePress` report it. `onClusterPress` reports the ids of the markers in the cluster, with the cluster's coordinate. `MapView` takes the first of:
 
 1. the `id` prop,
 2. the element's React `key`,
@@ -59,7 +59,7 @@ A tap on a shape that is not tappable passes through to the map and fires `onPre
 
 Nitro compares view props by reference identity, so a prop rebuilt from unchanged data would still be re-serialized across JSI and re-applied to the native map. `MapView` guards against that on your behalf:
 
-- Overlay arrays - whether they come from `<Marker />` children or the bulk `markers` / `polylines` / `polygons` / `circles` props - are compared field by field. Passing a freshly built array with identical content costs one comparison and nothing else.
+- Overlay arrays - whether they come from `<Marker />` children or the bulk `markers` / `polylines` / `polygons` / `circles` props - are compared field by field. A freshly built array with identical content costs no native update, but it is still normalized and compared in JS, which allocates new descriptors for a bulk array. For thousands of markers, keep the array stable with `useMemo`.
 - `markerEnteringAnimation`, `clusterEnteringAnimation` and `clusterStyle` are compared the same way, so an inline `{ preset: 'fade' }` object is fine.
 - Event handlers are wrapped once per handler identity rather than once per render, and the internal `hybridRef` wrapper is created once per mount.
 
@@ -90,7 +90,7 @@ A coordinate that arrives as `NaN` or out of range is dropped instead of being f
 - `setCamera` and `animateCamera` reject an invalid camera instead of ignoring it, straight away and on both platforms - unlike a prop, they have a promise to report it on. A pitch past the drawable range is pulled back for them too.
 - `animateToRegion` rejects an invalid region the same way.
 - `pointForCoordinate` and `coordinateForPoint` reject a coordinate outside the world, or a point whose `x` or `y` is not finite, the same way.
-- An overlay whose coordinates, ring length or radius cannot be drawn is skipped; its neighbours still render.
+- An overlay whose coordinates, ring length or radius cannot be drawn is skipped; its neighbours still render. Bulk `polylines` / `polygons` / `circles` descriptors on iOS are the exception: they are not checked, see below.
 - Anything supplied through `region`, `camera`, the bulk `markers` prop, or a `<Marker>` / `<Polyline>` / `<Polygon>` / `<Circle>` child is reported through `console.warn` in development.
 
 Where the check runs depends on the entry point. `region`, `camera`, `fitToCoordinates`, the two point conversions and marker descriptors are guarded natively on both platforms, so a `hybridRef` call - `setCamera`, `animateCamera` and `animateToRegion` included - cannot reach the SDKs either. Polyline, polygon and circle descriptors are additionally filtered natively on Android, where an undrawable overlay throws inside the Fabric mount transaction and would otherwise take the whole screen down. Native skips are reported to logcat on Android rather than through `console.warn`.

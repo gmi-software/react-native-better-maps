@@ -23,8 +23,10 @@ provider supports.
   With `googleMapId`, Google Maps ignores `customMapStyle` and
   `pointsOfInterest`.
 - **Large marker sets.** Without clustering, a map with more than 500 markers
-  draws only some of them: at most about 2,000 zoomed in and 200 zoomed out,
-  and fewer where markers overlap. See
+  draws only those in and around the view. When more are in view than a
+  zoom-dependent limit, from about 2,000 zoomed in to 200 zoomed out, it draws
+  an evenly spread subset of at most that many, and fewer where markers
+  overlap. See
   [Large marker sets](guides/markers.md#large-marker-sets).
 - **Polylines.** No `lineDashPattern`.
 - **GeoJSON.** Points become default markers (no `markerComponent`), TopoJSON

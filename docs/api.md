@@ -246,14 +246,14 @@ entry, is skipped with a development warning. See
 
 ## `Polyline` props
 
-| Prop          | Type           | Default                             |                                                                                  |
-| ------------- | -------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
-| `coordinates` | `Coordinate[]` | required                            | At least 2 valid points, else the polyline is skipped with a development warning |
-| `id`          | `string`       | React `key`, then position          | Unique among the map's polylines                                                 |
-| `strokeColor` | `string`       | provider default                    |                                                                                  |
-| `strokeWidth` | `number`       | `4`                                 | See [Stroke width on Android](#stroke-width-on-android)                          |
-| `tappable`    | `boolean`      | `true` with `onPress`, else `false` | Not tappable: taps pass through to `MapView`'s `onPress`                         |
-| `onPress`     | `() => void`   |                                     | `MapView`'s `onPolylinePress` fires too                                          |
+| Prop          | Type           | Default                             |                                                                                            |
+| ------------- | -------------- | ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| `coordinates` | `Coordinate[]` | required                            | At least 2 points, all valid; otherwise the polyline is skipped with a development warning |
+| `id`          | `string`       | React `key`, then position          | Unique among the map's polylines                                                           |
+| `strokeColor` | `string`       | provider default                    |                                                                                            |
+| `strokeWidth` | `number`       | `4`                                 | See [Stroke width on Android](#stroke-width-on-android)                                    |
+| `tappable`    | `boolean`      | `true` with `onPress`, else `false` | Not tappable: taps pass through to `MapView`'s `onPress`                                   |
+| `onPress`     | `() => void`   |                                     | `MapView`'s `onPolylinePress` fires too                                                    |
 
 ### Bulk polylines
 
@@ -264,15 +264,15 @@ defaults to `false`, and there is no `onPress`. Its type,
 
 ## `Polygon` props
 
-| Prop          | Type           | Default                             |                                                                                |
-| ------------- | -------------- | ----------------------------------- | ------------------------------------------------------------------------------ |
-| `coordinates` | `Coordinate[]` | required                            | The boundary: at least 3 valid points, else skipped with a development warning |
-| `id`          | `string`       | React `key`, then position          | Unique among the map's polygons                                                |
-| `fillColor`   | `string`       | provider default                    |                                                                                |
-| `strokeColor` | `string`       | provider default                    |                                                                                |
-| `strokeWidth` | `number`       | `2`                                 | See [Stroke width on Android](#stroke-width-on-android)                        |
-| `tappable`    | `boolean`      | `true` with `onPress`, else `false` | Not tappable: taps pass through to `MapView`'s `onPress`                       |
-| `onPress`     | `() => void`   |                                     | `MapView`'s `onPolygonPress` fires too                                         |
+| Prop          | Type           | Default                             |                                                                                          |
+| ------------- | -------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `coordinates` | `Coordinate[]` | required                            | The boundary: at least 3 points, all valid; otherwise skipped with a development warning |
+| `id`          | `string`       | React `key`, then position          | Unique among the map's polygons                                                          |
+| `fillColor`   | `string`       | provider default                    |                                                                                          |
+| `strokeColor` | `string`       | provider default                    |                                                                                          |
+| `strokeWidth` | `number`       | `2`                                 | See [Stroke width on Android](#stroke-width-on-android)                                  |
+| `tappable`    | `boolean`      | `true` with `onPress`, else `false` | Not tappable: taps pass through to `MapView`'s `onPress`                                 |
+| `onPress`     | `() => void`   |                                     | `MapView`'s `onPolygonPress` fires too                                                   |
 
 ### Bulk polygons
 

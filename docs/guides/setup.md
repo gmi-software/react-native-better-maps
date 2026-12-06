@@ -16,7 +16,8 @@ Expo Go cannot load the native map. The supported Expo SDKs are listed in
 Add the plugin to `app.config.js`. This example reads the key from `process.env`.
 Exported as a function, it receives your `app.json` config as `config` and keeps
 it, plugins included; an exported object would replace it. In `app.json` alone,
-write the same `plugins` entry with the key as a string.
+write the same `plugins` entry with the key as a string. List the plugin in one
+place only: it runs once, so the options of a second entry are ignored.
 
 ```js
 /** @param {{ config: import('expo/config').ExpoConfig }} context */

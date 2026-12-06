@@ -81,12 +81,12 @@ Custom views go in [`MarkerView`](guides/live-markers.md), which needs a fixed
 
 ## GeoJSON
 
-| react-native-maps                  | react-native-better-maps                   |
-| ---------------------------------- | ------------------------------------------ |
-| `<Geojson geojson={collection} />` | Same                                       |
-| `color`                            | `markerColor`                              |
-| `markerComponent`                  | Not supported (default markers)            |
-| `lineDashPattern`                  | Not supported                              |
-| `zIndex`                           | Same                                       |
-| `onPress` overlay event            | `onPress(feature)` with the source Feature |
-| Polygon holes                      | Supported                                  |
+| react-native-maps                  | react-native-better-maps                                                   |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| `<Geojson geojson={collection} />` | Same                                                                       |
+| `color`                            | `markerColor`                                                              |
+| `markerComponent`                  | Not supported (default markers)                                            |
+| `lineDashPattern`                  | Not supported                                                              |
+| `zIndex`                           | Same, but Apple Maps orders only markers; see [GeoJSON](guides/geojson.md) |
+| `onPress` overlay event            | `onPress(feature)` with the source Feature                                 |
+| Polygon holes                      | Supported                                                                  |

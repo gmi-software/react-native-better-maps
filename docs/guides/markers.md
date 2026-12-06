@@ -85,6 +85,31 @@ Platform notes:
 - Remote URLs use a basic in-memory cache only (no disk persistence).
 - `Marker` takes no React children (`<Marker><View /></Marker>`); draw custom views with [`MarkerView`](live-markers.md).
 
+## Large marker sets
+
+Up to 500 markers, every marker is drawn. Above 500, and whenever
+`clusteringEnabled` is set, the map works out which markers to draw as the camera
+moves, off the main thread. `Marker` and `MarkerView` count alike,
+whether they come from children or from the bulk `markers` prop.
+
+- With `clusteringEnabled`, nearby markers are grouped into clusters. See
+  [Clustering](clustering.md).
+- Without it, the map draws only the markers in and around the visible region,
+  and at most this many, depending on how much latitude is in view:
+
+  | Latitude in view | Markers drawn at most |
+  | ---------------- | --------------------- |
+  | under 0.08°      | 2,000                 |
+  | under 0.5°       | 800                   |
+  | under 2°         | 350                   |
+  | 2° or more       | 200                   |
+
+  When more markers than that are in view, the map keeps one per cell of an
+  even grid, so the markers it draws stay spread over the view. Zooming in
+  shows the others.
+
+For thousands of markers that should all stay visible, turn on clustering.
+
 ## Marker entering animations
 
 `MapView` can configure native entering animations for markers and marker clusters:

@@ -22,6 +22,9 @@ provider supports.
 - **Map styles.** Apple Maps maps a curated subset of Google's JSON styles.
   With `googleMapId`, Google Maps ignores `customMapStyle` and
   `pointsOfInterest`.
+- **Large marker sets.** Without clustering, a map with more than 500 markers
+  draws at most 200 to 2,000 of them, depending on the zoom. See
+  [Large marker sets](guides/markers.md#large-marker-sets).
 - **Polylines.** No `lineDashPattern`.
 - **GeoJSON.** Points become default markers (no `markerComponent`), TopoJSON
   is not parsed, and altitude is dropped.

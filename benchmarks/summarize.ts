@@ -438,7 +438,12 @@ function table(
   }
 }
 
-if (results.some(([, result]) => (result.schema ?? 1) < 2)) {
+// Memory-only launches show no "all drawn by".
+if (
+  results.some(
+    ([, result]) => (result.schema ?? 1) < 2 && result.config.phases.length > 0,
+  )
+) {
   console.log(
     '\nSchema 1 results: "all drawn by" is an upper bound. A poll was stamped when JS asked for it; one that waited behind a long main-thread frame is dated to that frame\'s end, and the count may have run earlier in it.',
   );
@@ -596,4 +601,13 @@ if (memoryRows.length > 0) {
     ],
     memoryRows,
   );
+  // Runs left out of the table (no main-thread frames, say) are reported here.
+  const problems = memoryRows.flatMap((cell) =>
+    cell.problems.map(
+      (problem) => `- ${cell.markers} ${cell.library}: ${problem}`,
+    ),
+  );
+  if (problems.length > 0) {
+    console.log(`\nChecks:\n${problems.join('\n')}`);
+  }
 }

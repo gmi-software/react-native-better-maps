@@ -15,6 +15,7 @@
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-better-maps": "workspace:*",
+    "react-native-maps": "1.29.11",
     "react-native-nitro-modules": "^0.37.2",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",

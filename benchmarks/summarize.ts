@@ -114,8 +114,10 @@ const megabytes = (bytes: number | null) => (bytes == null ? null : bytes / MB);
  * Polled every 100 ms, so it is that coarse.
  *
  * The count is taken on the main thread. Schema 1 results stamped a poll when
- * JS asked for it, so a poll asked for while the main thread was stuck in a
- * long frame was counted only when that frame ended: that end is its time.
+ * JS asked for it; the count ran between that and the end of the display-link
+ * interval the request fell in. When that interval is a long frame (the main
+ * thread was stuck) its end is the poll's time, else the request: a
+ * reconstruction, early by up to a frame or, after a long frame, late.
  */
 function drawnAt(
   run: Run,
@@ -445,7 +447,7 @@ if (
   )
 ) {
   console.log(
-    '\nSchema 1 results: "all drawn by" is an upper bound. A poll was stamped when JS asked for it; one that waited behind a long main-thread frame is dated to that frame\'s end, and the count may have run earlier in it.',
+    '\nSchema 1 results: "all drawn by" is reconstructed. A poll was stamped when JS asked for it and counted on the main thread before the end of the display-link interval it fell in; it is dated to that end when the interval was a long frame, else to the request.',
   );
 }
 

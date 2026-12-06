@@ -138,8 +138,9 @@ to that frame's end. "All drawn by" moved later, by up to 2× at 1,000–2,000
 markers, and "JS blocked" at a cluster mount moved up, most for
 react-native-maps (203 instead of 50 ms at 20,000 points). No "Settled" value
 and no number in the repeatability tables changed. The app now stamps draw
-polls on the main thread and checks each marker state against two
-checksums; these sessions ran before that.
+polls on the main thread and checks each marker state by comparing every
+coordinate MapKit holds, not their sum (two update states share a sum);
+these sessions ran before that.
 
 ### Noise floor
 

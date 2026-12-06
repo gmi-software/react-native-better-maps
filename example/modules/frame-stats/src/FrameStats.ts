@@ -16,14 +16,9 @@ export interface FrameRecording {
 /** What each `MKMapView` on screen holds and draws. */
 export interface MapCensus {
   annotations: number;
-  /**
-   * Non-cluster annotations, the sum of their latitudes and longitudes, and
-   * the sum of their squares, which also tells apart two states with the same
-   * plain sum.
-   */
+  /** Non-cluster annotations, and the sum of their latitudes and longitudes. */
   pointAnnotations: number;
   coordinateSum: number;
-  coordinateSquareSum: number;
   annotationViews: number;
   /** Annotation views that are visible and inside the map's bounds. */
   onScreen: number;
@@ -41,6 +36,7 @@ interface NativeFrameStats {
   stop(): Promise<FrameRecording>;
   memoryFootprint(): number | null;
   annotationCensus(): Promise<{ maps: MapCensus[] }>;
+  annotationCoordinates(): Promise<number[] | null>;
   visibleAnnotationViews(): Promise<{ visible: number; atMs: number }>;
   writeResult(name: string, contents: string): Promise<string>;
 }
@@ -98,6 +94,14 @@ export async function visibleAnnotationViews(): Promise<VisibleSample> {
   }
   const sample = await native.visibleAnnotationViews();
   return { visible: sample.visible, at: sample.atMs };
+}
+
+/**
+ * Latitude, longitude, latitude, … of every non-cluster annotation on the
+ * first map, in MapKit's order; null without a map or the native module.
+ */
+export async function annotationCoordinates(): Promise<number[] | null> {
+  return (await native?.annotationCoordinates()) ?? null;
 }
 
 export async function annotationCensus(): Promise<MapCensus[] | null> {

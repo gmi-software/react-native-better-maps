@@ -118,6 +118,42 @@ enum AnnotationCensus {
     }
   }
 
+  /// Latitude, longitude, latitude, … of every non-cluster annotation on the
+  /// first map, in MapKit's order; nil without a map. JS compares the set.
+  static func coordinates() -> [Double]? {
+    for scene in UIApplication.shared.connectedScenes {
+      guard let windowScene = scene as? UIWindowScene else { continue }
+      for window in windowScene.windows {
+        guard let mapView = firstMap(in: window) else { continue }
+        var flat: [Double] = []
+        flat.reserveCapacity(mapView.annotations.count * 2)
+        for annotation in mapView.annotations where isPoint(annotation) {
+          flat.append(annotation.coordinate.latitude)
+          flat.append(annotation.coordinate.longitude)
+        }
+        return flat
+      }
+    }
+    return nil
+  }
+
+  private static func firstMap(in view: UIView) -> MKMapView? {
+    if let mapView = view as? MKMapView {
+      return mapView
+    }
+    for subview in view.subviews {
+      if let mapView = firstMap(in: subview) {
+        return mapView
+      }
+    }
+    return nil
+  }
+
+  private static func isPoint(_ annotation: MKAnnotation) -> Bool {
+    !(annotation is MKUserLocation || annotation is MKClusterAnnotation
+      || String(describing: type(of: annotation)).contains("Cluster"))
+  }
+
   private static func collectMaps(in view: UIView, into maps: inout [[String: Any]]) {
     if let mapView = view as? MKMapView {
       maps.append(census(of: mapView))
@@ -151,24 +187,13 @@ enum AnnotationCensus {
       }
     }
 
-    // Sums over the coordinates of every non-cluster annotation, so JS can
-    // tell which marker state MapKit holds. Two states can share the plain
-    // sum (the same number of markers moved by the same step); the sum of
-    // squares also depends on which markers moved.
+    // Sum of the coordinates of every non-cluster annotation, a quick look at
+    // which marker state MapKit holds; `coordinates()` tells states apart.
     var pointAnnotations = 0
     var coordinateSum = 0.0
-    var coordinateSquareSum = 0.0
-    for annotation in mapView.annotations {
-      if annotation is MKUserLocation || annotation is MKClusterAnnotation
-        || String(describing: type(of: annotation)).contains("Cluster")
-      {
-        continue
-      }
+    for annotation in mapView.annotations where isPoint(annotation) {
       pointAnnotations += 1
-      let coordinate = annotation.coordinate
-      coordinateSum += coordinate.latitude + coordinate.longitude
-      coordinateSquareSum +=
-        coordinate.latitude * coordinate.latitude + coordinate.longitude * coordinate.longitude
+      coordinateSum += annotation.coordinate.latitude + annotation.coordinate.longitude
     }
 
     let region = mapView.region
@@ -176,7 +201,6 @@ enum AnnotationCensus {
       "annotations": mapView.annotations.count,
       "pointAnnotations": pointAnnotations,
       "coordinateSum": coordinateSum,
-      "coordinateSquareSum": coordinateSquareSum,
       "annotationViews": views.count,
       "onScreen": onScreen,
       "clusterViewsOnScreen": clusterViews,

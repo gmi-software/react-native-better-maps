@@ -195,18 +195,34 @@ export function coordinateSum(coordinates: readonly BenchCoordinate[]): number {
 }
 
 /**
- * Sum of the squared latitudes and longitudes. Two update states can share
- * `coordinateSum` (after tick 8 groups 0-8 have moved north, after tick 10
- * groups 1-9); this sum also depends on which markers moved.
+ * Whether `flat` (latitude, longitude, latitude, … in any marker order, as
+ * the native census returns them) holds exactly the coordinates of
+ * `expected`. A sum is not enough: after update tick 8 groups 0-8 have moved
+ * north, after tick 10 groups 1-9, and the two states share their sums.
  */
-export function coordinateSquareSum(
-  coordinates: readonly BenchCoordinate[],
-): number {
-  let sum = 0;
-  for (const coordinate of coordinates) {
-    sum +=
-      coordinate.latitude * coordinate.latitude +
-      coordinate.longitude * coordinate.longitude;
+export function sameCoordinates(
+  flat: readonly number[] | null,
+  expected: readonly BenchCoordinate[],
+  tolerance = 1e-9,
+): boolean {
+  if (flat == null || flat.length !== expected.length * 2) {
+    return false;
   }
-  return sum;
+  const actual: [number, number][] = [];
+  for (let index = 0; index < flat.length; index += 2) {
+    actual.push([flat[index], flat[index + 1]]);
+  }
+  const wanted = expected.map((coordinate): [number, number] => [
+    coordinate.latitude,
+    coordinate.longitude,
+  ]);
+  const order = (a: [number, number], b: [number, number]) =>
+    a[0] - b[0] || a[1] - b[1];
+  actual.sort(order);
+  wanted.sort(order);
+  return actual.every(
+    ([latitude, longitude], index) =>
+      Math.abs(latitude - wanted[index][0]) <= tolerance &&
+      Math.abs(longitude - wanted[index][1]) <= tolerance,
+  );
 }

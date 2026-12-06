@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import {
   annotationCensus,
+  annotationCoordinates,
   frameStatsAvailable,
   memoryFootprintBytes,
   nativeNow,
@@ -19,10 +20,9 @@ import {
   CLUSTER_CAMERA_PATH,
   CLUSTER_REGION,
   clusterCoordinates,
-  coordinateSquareSum,
-  coordinateSum,
   movedCoordinates,
   PLAIN_CAMERA_PATH,
+  sameCoordinates,
   WIDE_REGION,
   WIDE_SPREAD,
   type BenchCoordinate,
@@ -100,15 +100,9 @@ async function recordWindow<T>(
   }
 }
 
-/** Whether MapKit holds the marker state `expected`. */
-function holds(census: MapCensus | null, expected: readonly BenchCoordinate[]) {
-  return (
-    census != null &&
-    Math.abs(census.coordinateSum - coordinateSum(expected)) < 1e-6 &&
-    // Squared coordinates near (52°, 21°) over up to 2,000 markers: rounding
-    // stays far below this, one moved group of 10 markers (about 2) far above.
-    Math.abs(census.coordinateSquareSum - coordinateSquareSum(expected)) < 1e-3
-  );
+/** Whether MapKit holds exactly the marker state `expected`. */
+async function holds(expected: readonly BenchCoordinate[]) {
+  return sameCoordinates(await annotationCoordinates(), expected);
 }
 
 function resetEvents(events: MapEvents) {
@@ -202,10 +196,7 @@ async function runUpdates(
       await sleepUntil(startedAt + tick * UPDATE_INTERVAL_MS);
       const previous = ticks[ticks.length - 1];
       if (validation && previous != null) {
-        previous.appliedBeforeNext = holds(
-          await firstMap(),
-          previous.coordinates,
-        );
+        previous.appliedBeforeNext = await holds(previous.coordinates);
       }
       current = movedCoordinates(current, tick);
       ticks.push({
@@ -227,7 +218,7 @@ async function runUpdates(
     })),
     markerCommits: [...stage.events.markerCommits],
     census,
-    finalStateApplied: holds(census, current),
+    finalStateApplied: await holds(current),
   };
 }
 

@@ -58,6 +58,10 @@ public final class FrameStatsModule: Module {
       AnnotationCensus.take()
     }.runOnQueue(.main)
 
+    AsyncFunction("annotationCoordinates") { () -> [Double]? in
+      AnnotationCensus.coordinates()
+    }.runOnQueue(.main)
+
     // A recording JS never stopped (a reload mid-window) would keep its
     // display link, and its callbacks on the main thread, for the life of
     // the process: the run loop holds the link until it is invalidated.

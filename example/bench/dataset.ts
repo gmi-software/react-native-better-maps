@@ -95,7 +95,10 @@ export const CLUSTER_REGION: BenchRegion = {
  * Zooms in twice towards the centre, then back out to the mount framing
  * (`getCamera()` reads 276,481 m on both libraries after mounting
  * {@link CLUSTER_REGION}). Durations as for {@link PLAIN_CAMERA_PATH}: what
- * MapKit picked for react-native-maps, 790, 790 and 1,070 ms.
+ * MapKit picked for react-native-maps, 790 ms for each of the first two legs.
+ * The last one's 1,070 ms was measured with an earlier end altitude of
+ * 160 km; to 276 km MapKit takes about 1,300 ms, so better-maps runs that leg
+ * about 200 ms faster than react-native-maps.
  */
 export const CLUSTER_CAMERA_PATH: readonly CameraLeg[] = [
   {

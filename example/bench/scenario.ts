@@ -243,8 +243,9 @@ async function runOnce(
     mountCommitAt = nativeNow();
     const end = startedAt + config.mountWindowMs;
     // Every run: when the markers (or clusters) are on screen. A count only,
-    // so it costs the main thread well under a millisecond per poll.
-    // Validation runs also take the full census, which costs much more.
+    // with none of the full census's frame conversions or class names (its
+    // cost was not measured separately). Validation runs also take the full
+    // census, which costs much more.
     let nextCensus = nativeNow() + CENSUS_POLL_MS;
     while (nativeNow() < end - DRAW_POLL_MS) {
       await sleep(DRAW_POLL_MS);

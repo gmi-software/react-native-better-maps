@@ -122,3 +122,92 @@ GOOGLE_MAPS_API_KEY=your-key bun example android
 | Location dot not showing                    | Set `locationPermission` or `locationAlwaysPermission` in the plugin options and re-run prebuild.                              |
 | Plugin not found                            | Confirm `react-native-better-maps` is installed and listed in `plugins`.                                                        |
 | `Cannot find module './plugin/build/index'` | Run `bun run build:plugin` in the package (or `bun run build` from the repo root) before prebuild when using a workspace link. |
+
+### Expo config plugin
+
+For Expo apps using SDK `56+`, add the config plugin to `app.json` or `app.config.js`:
+
+```js
+export default {
+  expo: {
+    plugins: [
+      [
+        'react-native-better-maps',
+        {
+          googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
+          locationPermission:
+            'Allow $(PRODUCT_NAME) to use your location for map features.',
+        },
+      ],
+    ],
+  },
+};
+```
+
+| Option                     | Platform      | Description                                                                                                                                                                                                                                       |
+| -------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `googleMapsApiKey`         | iOS + Android | Shared fallback when platform-specific keys are omitted.                                                                                                                                                                                          |
+| `iosGoogleMapsApiKey`      | iOS           | Injects `GoogleMapsIosApiKey` into `Info.plist` and sets `betterMaps.iosGoogleProvider` in `Podfile.properties.json` so the Google Maps SDK is linked.                                                                                                                                                          |
+| `androidGoogleMapsApiKey`  | Android       | Injects `com.google.android.geo.API_KEY` metadata.                                                                                                                                                                                                |
+| `locationPermission`       | iOS + Android | Foreground location message. Injects `NSLocationWhenInUseUsageDescription` plus `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION`. Pass `false` or omit to skip.                                                                                  |
+| `locationAlwaysPermission` | iOS + Android | Background location message. Injects `NSLocationAlwaysAndWhenInUseUsageDescription` plus `ACCESS_BACKGROUND_LOCATION`; also supplies foreground usage strings and permissions when `locationPermission` is omitted. Pass `false` or omit to skip. |
+
+After `expo prebuild`, native projects have the required keys and permissions without manual edits.
+
+> **Google Maps API key:** Use either this plugin's `googleMapsApiKey` option or Expo's built-in `android.config.googleMaps.apiKey`. Pick one source, not both.
+>
+> **EAS Secrets:** Store `GOOGLE_MAPS_API_KEY` as an EAS secret and reference it via `process.env.GOOGLE_MAPS_API_KEY` in `app.config.js`.
+
+See [docs/expo-setup.md](docs/expo-setup.md) for a full Expo setup walkthrough (SDK 56+; SDK 58 builds in CI, device check pending).
+
+## Google Maps setup
+
+Host apps must provide platform API keys for the Google Maps SDK.
+
+### Expo
+
+Add the config plugin to your app config:
+
+```json
+{
+  "expo": {
+    "plugins": [
+      [
+        "react-native-better-maps",
+        {
+          "googleMapsApiKey": "YOUR_KEY_HERE"
+        }
+      ]
+    ]
+  }
+}
+```
+
+Use `iosGoogleMapsApiKey` and `androidGoogleMapsApiKey` when each platform needs a different restricted key.
+
+The example app uses the config plugin. It reads `GOOGLE_MAPS_IOS_API_KEY` and `GOOGLE_MAPS_ANDROID_API_KEY` with `GOOGLE_MAPS_API_KEY` as a shared fallback.
+
+### Bare React Native
+
+On iOS, `provider="google"` needs **two** host-app settings that the config plugin normally writes together:
+
+1. **Runtime API key** — `GoogleMapsIosApiKey` in `Info.plist` (read when the map mounts).
+2. **SDK linkage** — `"betterMaps.iosGoogleProvider": "true"` in `ios/Podfile.properties.json` (read by `react-native-better-maps.podspec` during `pod install` to add the `GoogleMaps` pod).
+
+In a bare workflow the plugin does not run, so configure both manually:
+
+```xml
+<!-- Info.plist -->
+<key>GoogleMapsIosApiKey</key>
+<string>YOUR_API_KEY</string>
+```
+
+```json
+{
+  "betterMaps.iosGoogleProvider": "true"
+}
+```
+
+Then run `pod install` from `ios/`.
+
+- Android: add `com.google.android.geo.API_KEY` metadata to `AndroidManifest.xml`.

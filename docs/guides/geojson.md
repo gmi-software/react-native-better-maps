@@ -1,5 +1,46 @@
 # GeoJSON overlays
 
+## GeoJSON overlays
+
+`<Geojson>` converts a GeoJSON object (or JSON string) into the existing marker, polyline, and polygon overlay pipeline. There is no native GeoJSON parser — conversion happens in JavaScript so overlay diffing stays shared.
+
+```tsx
+import { MapView, Geojson, type GeojsonInput } from 'react-native-better-maps';
+
+export function DeliveryMap({
+  deliveryZones,
+}: {
+  deliveryZones: GeojsonInput;
+}) {
+  return (
+    <MapView style={{ flex: 1 }}>
+      <Geojson
+        geojson={deliveryZones}
+        strokeColor="#FF3B30"
+        fillColor="#FF3B3044"
+        strokeWidth={2}
+        onPress={(feature) => console.log(feature.properties)}
+      />
+    </MapView>
+  );
+}
+```
+
+| GeoJSON type                                           | Rendered as                    |
+| ------------------------------------------------------ | ------------------------------ |
+| `Point` / `MultiPoint`                                 | Marker(s)                      |
+| `LineString` / `MultiLineString`                       | Polyline(s)                    |
+| `Polygon` / `MultiPolygon`                             | Polygon(s)                     |
+| `FeatureCollection` / `Feature` / `GeometryCollection` | Flattened into the types above |
+
+Per-feature style follows the [simplestyle](https://github.com/mapbox/simplestyle-spec) property names used by `react-native-maps`: `stroke`, `stroke-width`, `stroke-opacity`, `fill`, `fill-opacity`, and `marker-color`. Marker titles use `properties.title` or `properties.name`; `properties.zIndex` overrides the component-level drawing order.
+
+For large FeatureCollections, convert once with `geojsonToOverlayDescriptors` and pass the result to bulk `markers` / `polylines` / `polygons` props. Collections that expand to more than 1000 overlays log a development warning.
+
+Not supported today: custom marker views, TopoJSON, and altitude (Z is dropped). Invalid GeoJSON is skipped with a development warning instead of crashing.
+
+See [docs/geojson.md](docs/geojson.md) for the full geometry, style, and limit notes.
+
 `Geojson` renders a GeoJSON object as existing map overlays. Conversion happens in JavaScript and reuses the marker, polyline, and polygon descriptor pipeline on iOS and Android.
 
 ## Supported geometry

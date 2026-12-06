@@ -1,5 +1,42 @@
 # Live JSX markers (`MarkerView`)
 
+## Live JSX markers
+
+`MarkerView` draws a marker with live React Native content - `Pressable`, state, Reanimated animations - on Apple Maps and Google Maps alike. The map moves it with its native projection on every camera frame: nothing is snapshotted and no JavaScript runs while the camera moves.
+
+```tsx
+<MapView
+  clusteringEnabled
+  renderCluster={(cluster) => (
+    <MarkerView
+      coordinate={cluster.coordinate}
+      width={52}
+      height={52}
+      anchor={{ x: 0.5, y: 0.5 }}
+    >
+      <Pressable onPress={() => cluster.onPress()} style={styles.cluster}>
+        <Text>{cluster.count}</Text>
+      </Pressable>
+    </MarkerView>
+  )}
+>
+  {places.map((place) => (
+    <MarkerView
+      key={place.id}
+      coordinate={place.coordinate}
+      width={76}
+      height={40}
+    >
+      <Pressable onPress={() => select(place.id)} style={styles.bubble}>
+        <Text>{place.price} zł</Text>
+      </Pressable>
+    </MarkerView>
+  ))}
+</MapView>
+```
+
+Live markers share native clustering with `Marker`, and are mounted only while shown: a marker grouped into a cluster is unmounted, so keep persistent state in your app. Give each a fixed `width` and `height`, and animate `transform` and `opacity` inside it. For large static datasets, SDK-drawn `Marker` images remain the cheaper choice. See [Live JSX markers](docs/custom-marker-views.md) for the full contract.
+
 `MarkerView` draws a marker with live React Native content: state, `Pressable`, Reanimated animations and anything else a view can hold. Its JSX stays in Fabric. The map moves it with its native projection on every camera frame: no bitmap snapshots, and no JavaScript while the camera moves.
 
 ```tsx

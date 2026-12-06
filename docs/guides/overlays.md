@@ -15,6 +15,8 @@ Every overlay child has an id: native code diffs overlays by it, and `onMarkerPr
 2. the element's React `key`,
 3. the overlay's position among those of its kind that have neither: `marker-0`, `marker-1`, …, `polyline-0`, … (`geojson-0` for a `<Geojson>` layer).
 
+A `<Geojson>` child's id names the layer, not its overlays. Each overlay it creates gets `<layer>:<feature id>:<kind>-<n>`, or `<layer>:<kind>-<n>` for a feature without an id, so a point feature `hub` in `<Geojson id="delivery">` is reported to `onMarkerPress` as `delivery:hub:marker-0`.
+
 A keyed list therefore needs nothing more, and the callbacks hand back your own ids. React turns every `key` into a string, so a numeric id comes back as a string:
 
 ```tsx
@@ -90,12 +92,12 @@ A coordinate that arrives as `NaN` or out of range is dropped instead of being f
 - `setCamera` and `animateCamera` reject an invalid camera instead of ignoring it, straight away and on both platforms - unlike a prop, they have a promise to report it on. A pitch past the drawable range is pulled back for them too.
 - `animateToRegion` rejects an invalid region the same way.
 - `pointForCoordinate` and `coordinateForPoint` reject a coordinate outside the world, or a point whose `x` or `y` is not finite, the same way.
-- An overlay whose coordinates, ring length or radius cannot be drawn is skipped; its neighbours still render. Bulk `polylines` / `polygons` / `circles` descriptors on iOS are the exception: they are not checked, see below.
+- An overlay whose coordinates, ring length or radius cannot be drawn is skipped; its neighbours still render. On iOS, shapes from the bulk `polylines` / `polygons` / `circles` props and from `<Geojson>` children are the exception: they are not range-checked, see below.
 - Anything supplied through `region`, `camera`, the bulk `markers` prop, or a `<Marker>` / `<Polyline>` / `<Polygon>` / `<Circle>` child is reported through `console.warn` in development.
 
 Where the check runs depends on the entry point. `region`, `camera`, `fitToCoordinates`, the two point conversions and marker descriptors are guarded natively on both platforms, so a `hybridRef` call - `setCamera`, `animateCamera` and `animateToRegion` included - cannot reach the SDKs either. Polyline, polygon and circle descriptors are additionally filtered natively on Android, where an undrawable overlay throws inside the Fabric mount transaction and would otherwise take the whole screen down. Native skips are reported to logcat on Android rather than through `console.warn`.
 
-One gap is worth knowing about: descriptors passed through the bulk `polylines` / `polygons` / `circles` props are checked only natively on Android - on iOS they reach MapKit and the Google Maps SDK unchecked, and neither platform warns about them in development.
+One gap is worth knowing about: descriptors passed through the bulk `polylines` / `polygons` / `circles` props are checked only natively on Android - on iOS they reach MapKit and the Google Maps SDK unchecked, and neither platform warns about them in development. Shapes a `<Geojson>` child creates take the same path: GeoJSON positions are checked only for being finite numbers, so a latitude of 91 reaches the iOS SDKs unchecked.
 
 Valid means: latitude and longitude finite and within ±90 / ±180, region deltas finite and greater than 0, camera `zoom` / `heading` / `pitch` / `altitude` finite when supplied (with `zoom` and `heading` also small enough for the 32-bit float the SDKs keep them in), two coordinates for a polyline, three per polygon ring, and a finite radius of at least 0 for a circle. A region whose span would run past a pole is pulled back to what the map can show rather than rejected.
 

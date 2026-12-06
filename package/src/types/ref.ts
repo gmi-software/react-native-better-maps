@@ -84,6 +84,9 @@ export interface MapViewRef {
    * Resolves once the camera has arrived, which for an un-animated fit is
    * right away. An empty {@linkcode coordinates} list is a no-op.
    *
+   * Longitudes are framed the short way round the world: points at 179.9 and
+   * -179.9 frame the 0.2 degrees across the antimeridian.
+   *
    * {@linkcode padding} is added on top of {@linkcode MapViewProps.mapPadding}.
    *
    * @param animated Defaults to `true`; `false` moves the camera without

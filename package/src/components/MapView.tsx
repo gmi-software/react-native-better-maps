@@ -41,7 +41,7 @@ import {
 import { OverlayType, overlayCallbackKey } from '../overlays/overlayType';
 import {
   clusterMemberCoordinates,
-  clusterZoomCorners,
+  clusterZoomCoordinates,
   markerViewRenderStatesEqual,
 } from '../overlays/markerViewRenderState';
 import { normalizeClusterStyle } from '../overlays/normalizeClusterStyle';
@@ -301,10 +301,10 @@ export function MapView({
       if (clusterPressBehavior === 'none') {
         return Promise.resolve();
       }
-      const corners = clusterZoomCorners(
+      const points = clusterZoomCoordinates(
         clusterMemberCoordinates(cluster.markerIds, markers),
       );
-      if (corners == null) {
+      if (points == null) {
         return Promise.resolve();
       }
       const padding =
@@ -312,7 +312,7 @@ export function MapView({
           ? CLUSTER_FIT_PADDING.google
           : CLUSTER_FIT_PADDING.apple;
       return commands.run((hybrid) =>
-        hybrid.fitToCoordinates(corners, padding, true),
+        hybrid.fitToCoordinates(points, padding, true),
       );
     },
     [

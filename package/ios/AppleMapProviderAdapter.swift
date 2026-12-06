@@ -332,21 +332,25 @@ final class AppleMapProviderAdapter: MapProviderAdapter {
     animated: Bool?
   ) throws -> Promise<Void> {
     let validCoordinates = coordinates.filter { $0.isValid }
-    guard !validCoordinates.isEmpty else {
+    guard
+      let arc = LongitudeArc.smallest(containing: validCoordinates.map(\.longitude)),
+      let south = validCoordinates.map(\.latitude).min(),
+      let north = validCoordinates.map(\.latitude).max()
+    else {
       return Promise.resolved()
     }
 
-    var mapRect = MKMapRect.null
-    for coordinate in validCoordinates {
-      let mapPoint = MKMapPoint(
-        CLLocationCoordinate2D(
-          latitude: coordinate.latitude,
-          longitude: coordinate.longitude
-        )
-      )
-      let pointRect = MKMapRect(x: mapPoint.x, y: mapPoint.y, width: 0, height: 0)
-      mapRect = mapRect.union(pointRect)
-    }
+    // Built from the arc rather than as a union of map points, which cannot wrap:
+    // across the antimeridian the rect runs past the world's east edge, and MapKit
+    // centres it on the far side.
+    let southWest = MKMapPoint(CLLocationCoordinate2D(latitude: south, longitude: arc.west))
+    let northWest = MKMapPoint(CLLocationCoordinate2D(latitude: north, longitude: arc.west))
+    let mapRect = MKMapRect(
+      x: southWest.x,
+      y: northWest.y,
+      width: arc.span / 360 * MKMapSize.world.width,
+      height: southWest.y - northWest.y
+    )
 
     let edgePadding = padding?.toUIEdgeInsets() ?? .zero
     view.setVisibleMapRect(mapRect, edgePadding: edgePadding, animated: animated ?? true)

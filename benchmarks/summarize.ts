@@ -438,6 +438,12 @@ function table(
   }
 }
 
+if (results.some(([, result]) => (result.schema ?? 1) < 2)) {
+  console.log(
+    '\nSchema 1 results: "all drawn by" is an upper bound. A poll was stamped when JS asked for it; one that waited behind a long main-thread frame is dated to that frame\'s end, and the count may have run earlier in it.',
+  );
+}
+
 const order = ['better', 'better-bulk', 'rnmaps'];
 const sorted = [...cells.values()].sort(
   (a, b) =>

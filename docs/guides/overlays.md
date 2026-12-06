@@ -3,7 +3,9 @@
 How markers, polylines, polygons and circles are identified, when shapes report
 presses, what a re-render costs, and what happens to input the map cannot draw.
 This applies to overlay children (`<Marker>`, `<Polyline>`, …) and to the bulk
-`markers`, `polylines`, `polygons` and `circles` props alike.
+`markers`, `polylines`, `polygons` and `circles` props alike, except for ids:
+the id rules below are for children. An entry of a bulk prop has a required
+`id` that is used as given, so keep those unique within each kind.
 
 ## Overlay ids
 
@@ -13,12 +15,14 @@ Every overlay child has an id: native code diffs overlays by it, and `onMarkerPr
 2. the element's React `key`,
 3. the overlay's position among those of its kind that have neither: `marker-0`, `marker-1`, …, `polyline-0`, … (`geojson-0` for a `<Geojson>` layer).
 
-A keyed list therefore needs nothing more, and the callbacks hand back your own ids:
+A keyed list therefore needs nothing more, and the callbacks hand back your own ids. React turns every `key` into a string, so a numeric id comes back as a string:
 
 ```tsx
 <MapView
   style={{ flex: 1 }}
-  onMarkerPress={(id) => setSelected(stops.find((stop) => stop.id === id))}
+  onMarkerPress={(id) =>
+    setSelected(stops.find((stop) => String(stop.id) === id))
+  }
 >
   {stops.map((stop) => (
     <Marker key={stop.id} coordinate={stop.coordinate} title={stop.name} />

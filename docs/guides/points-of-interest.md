@@ -65,7 +65,7 @@ Apple MapKit can present its own place details for a selected point of interest 
 
 ## Filtering points of interest
 
-`pointsOfInterest` picks which provider-owned points of interest the base map shows. Pair it with `mapType="mutedStandard"` for a quiet map under your own pins:
+`pointsOfInterest` picks which provider-owned points of interest the base map shows. On Apple Maps, pair it with `mapType="mutedStandard"` for a quiet map under your own pins; Google Maps draws `mutedStandard` as `standard`, so mute it there with a `customMapStyle`:
 
 ```tsx
 <MapView mapType="mutedStandard" pointsOfInterest="none" style={{ flex: 1 }} />
@@ -75,13 +75,13 @@ Apple MapKit can present its own place details for a selected point of interest 
 <MapView pointsOfInterest={{ include: ['park', 'museum'] }} style={{ flex: 1 }} />
 ```
 
-| Value                        | Shows                      |
-| ---------------------------- | -------------------------- |
-| omitted                      | The provider default (all) |
-| `'all'`                      | Every POI                  |
-| `'none'`                     | No POI                     |
-| `{ include: PoiCategory[] }` | Only these categories      |
-| `{ exclude: PoiCategory[] }` | Every category but these   |
+| Value                        | Shows                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| omitted                      | The provider default (all)                                                                             |
+| `'all'`                      | Every POI. On Google Maps it adds no style rules, so POIs that your `customMapStyle` hides stay hidden |
+| `'none'`                     | No POI                                                                                                 |
+| `{ include: PoiCategory[] }` | Only these categories                                                                                  |
+| `{ exclude: PoiCategory[] }` | Every category but these                                                                               |
 
 `PoiCategory` is `ApplePoiCategory` without `unknown`.
 

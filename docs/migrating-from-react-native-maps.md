@@ -41,8 +41,9 @@ after the [Google Maps setup](guides/setup.md)).
 | `coordinateForPoint(point)`                                | Same                                               |
 
 Durations are in milliseconds, as in react-native-maps. Every camera method
-returns a promise that settles when the camera arrives: see
-[Camera and region events](guides/camera.md).
+returns a promise that resolves when its move ends. A move cut short by a
+gesture or a later command resolves too, so read `getCamera()` when arrival
+matters: see [Camera and region events](guides/camera.md).
 
 ## Region events
 

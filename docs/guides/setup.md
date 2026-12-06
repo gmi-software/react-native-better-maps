@@ -13,7 +13,7 @@ Expo Go cannot load the native map. The supported Expo SDKs are listed in
 
 ### Config plugin
 
-Add the plugin to `app.json` or `app.config.js`:
+Add the plugin to `app.config.js` (this example reads the key from `process.env`; in `app.json`, write the same `plugins` entry with the key as a string):
 
 ```js
 /** @type {import('expo/config').ExpoConfig} */
@@ -65,8 +65,11 @@ EAS injects secrets into the build environment:
 eas secret:create --name GOOGLE_MAPS_API_KEY --value your-google-maps-api-key
 ```
 
-**Expo's built-in config.** You can use Expo's `android.config.googleMaps.apiKey`
-instead of the plugin's `googleMapsApiKey`. Pick one source, not both.
+**Expo's built-in config.** On Android you can use Expo's
+`android.config.googleMaps.apiKey` instead of the plugin's key. Pick one
+source, not both. It covers Android only: for the Google provider on iOS, also
+set `iosGoogleMapsApiKey`, or prebuild removes the iOS key and the Google Maps
+SDK linkage.
 
 ### Prebuild and run
 
@@ -120,5 +123,6 @@ On Android, add the key to `AndroidManifest.xml`, inside `<application>`:
 To show the user's location, add the permission strings the plugin's location
 options would write: `NSLocationWhenInUseUsageDescription` (and
 `NSLocationAlwaysAndWhenInUseUsageDescription` for background use) in
-`Info.plist`, and `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` in the
-Android manifest. The app asks for the permission itself.
+`Info.plist`, and `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (plus
+`ACCESS_BACKGROUND_LOCATION` for background use) in the Android manifest. The
+app asks for the permission itself.

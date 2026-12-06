@@ -95,18 +95,20 @@ whether they come from children or from the bulk `markers` prop.
 - With `clusteringEnabled`, nearby markers are grouped into clusters. See
   [Clustering](clustering.md).
 - Without it, the map draws only the markers in and around the visible region,
-  and at most this many, depending on how much latitude is in view:
+  and about this many at most, depending on how much latitude is in view:
 
-  | Latitude in view | Markers drawn at most |
-  | ---------------- | --------------------- |
-  | under 0.08°      | 2,000                 |
-  | under 0.5°       | 800                   |
-  | under 2°         | 350                   |
-  | 2° or more       | 200                   |
+  | Latitude in view | Markers drawn, about | Grid cells |
+  | ---------------- | -------------------- | ---------- |
+  | under 0.08°      | 2,000                | 2,025      |
+  | under 0.5°       | 800                  | 812        |
+  | under 2°         | 350                  | 361        |
+  | 2° or more       | 200                  | 210        |
 
-  When more markers than that are in view, the map keeps one per cell of an
-  even grid, so the markers it draws stay spread over the view. Zooming in
-  shows the others.
+  When more markers than that are in view, the map keeps one marker per cell
+  of an even grid over the view, so the markers it draws stay spread out; the
+  grid's cell count is the real upper bound. Zooming in shows the others,
+  except markers on the same or nearly the same spot: they share a cell at
+  every zoom, so only one of them is drawn. Cluster those.
 
 For thousands of markers that should all stay visible, turn on clustering.
 

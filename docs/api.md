@@ -378,13 +378,13 @@ the camera zooms to the markers, unless `clusterPressBehavior` is `'none'`.
 
 `renderCluster` receives a `MarkerViewCluster`:
 
-| Field        | Type                  |                                                                                                    |
-| ------------ | --------------------- | -------------------------------------------------------------------------------------------------- |
-| `id`         | `string`              | Stays the same while the cluster keeps its grid cell; a merged cluster takes its largest part's id |
-| `coordinate` | `Coordinate`          | The cluster's position; the map sets it on the returned `MarkerView`                               |
-| `count`      | `number`              | Number of markers                                                                                  |
-| `markerIds`  | `string[]`            | Ids of the markers it groups                                                                       |
-| `onPress`    | `() => Promise<void>` | Does what a press on the default badge does; resolves when the camera arrives                      |
+| Field        | Type                  |                                                                                                                             |
+| ------------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | `string`              | Stays the same while the cluster keeps its grid cell; a merged cluster takes its largest part's id                          |
+| `coordinate` | `Coordinate`          | The cluster's position; the map sets it on the returned `MarkerView`                                                        |
+| `count`      | `number`              | Number of markers                                                                                                           |
+| `markerIds`  | `string[]`            | Ids of the markers it groups                                                                                                |
+| `onPress`    | `() => Promise<void>` | Does what a press on the default badge does; resolves when its camera move ends, at once with `clusterPressBehavior="none"` |
 
 It must return a `MarkerView` element or `null`. See
 [Clustering](guides/clustering.md).

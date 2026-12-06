@@ -15,13 +15,15 @@ item against your app. Items without a migration step need no change.
   the camera without animating, on both platforms.
   ([#216](https://github.com/gmi-software/react-native-better-maps/pull/216))
 - **`fitToCoordinates` animates on Android when `animated` is left out.** It
-  used to jump there, while iOS animated. **Migration:** pass
-  `animated: false` to keep the jump.
+  used to jump there, while iOS animated. **Migration:** pass `false` as the
+  third argument, `fitToCoordinates(coordinates, padding, false)`, to keep the
+  jump.
   ([#216](https://github.com/gmi-software/react-native-better-maps/pull/216))
-- **Camera promises settle when the camera arrives.** `animateCamera`,
+- **Camera promises settle when the move ends.** `animateCamera`,
   `animateToRegion` and `fitToCoordinates` used to resolve as soon as the
   animation started, so `await` returned with the camera still at its old
-  position.
+  position. A move cut short by a gesture or a later command still resolves,
+  so read `getCamera()` when arrival matters.
   ([#194](https://github.com/gmi-software/react-native-better-maps/pull/194))
 - **An equal `region` or `camera` no longer moves the map.** `region`,
   `camera` and `mapPadding` are compared by value. Up to 1.2.1, an inline

@@ -7,15 +7,19 @@ export interface BenchCoordinate {
 
 export const WARSAW = { latitude: 52.23, longitude: 21.01 } as const;
 
-const LATITUDE_SPREAD = 0.08;
-const LONGITUDE_SPREAD = 0.13;
+const LATITUDE_SPREAD = 0.025;
+const LONGITUDE_SPREAD = 0.02;
 
-/** Frames every marker of {@link benchCoordinates}. */
+/**
+ * Frames every marker of {@link benchCoordinates}. On a portrait phone the
+ * visible latitude span stays under 0.08°, below which better-maps on iOS
+ * shows every marker in view (up to 2,000); a wider view thins them out.
+ */
 export const BENCH_REGION = {
   latitude: WARSAW.latitude,
   longitude: WARSAW.longitude,
-  latitudeDelta: LATITUDE_SPREAD * 2.5,
-  longitudeDelta: LONGITUDE_SPREAD * 2.5,
+  latitudeDelta: 0.06,
+  longitudeDelta: 0.05,
 } as const;
 
 // mulberry32: small, seedable, same sequence on every JS engine.

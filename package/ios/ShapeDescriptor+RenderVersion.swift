@@ -73,6 +73,7 @@ extension CircleDescriptor {
     hasher.combine(fillColor)
     hasher.combine(strokeColor)
     hasher.combine(strokeWidth)
+    hasher.combine(zIndex)
     hasher.combine(tappable)
     return hasher.finalize()
   }

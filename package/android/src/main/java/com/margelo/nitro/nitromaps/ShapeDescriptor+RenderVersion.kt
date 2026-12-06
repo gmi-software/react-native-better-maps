@@ -46,5 +46,5 @@ internal fun PolygonDescriptor.renderVersion(): ShapeRenderVersion =
 internal fun CircleDescriptor.renderVersion(): ShapeRenderVersion =
   ShapeRenderVersion(
     geometry = renderSignature(center.latitude, center.longitude, radius),
-    style = renderSignature(fillColor, strokeColor, strokeWidth, tappable),
+    style = renderSignature(fillColor, strokeColor, strokeWidth, zIndex, tappable),
   )

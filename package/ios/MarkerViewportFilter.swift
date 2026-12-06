@@ -2,6 +2,9 @@ import MapKit
 
 /// Selects a zoom-appropriate marker subset for large datasets.
 enum MarkerViewportFilter {
+  /// How far past each edge of the view markers are shown, as a fraction of the span.
+  private static let padding = 0.2
+
   /// Precise viewport filter + spatial subsample over pre-narrowed candidates.
   ///
   /// The caller (spatial index) has already restricted `candidates` to cells
@@ -11,8 +14,8 @@ enum MarkerViewportFilter {
     candidates: [MarkerDescriptor],
     region: MKCoordinateRegion
   ) -> [MarkerDescriptor] {
-    let maxCount = maxMarkers(for: region.span.latitudeDelta)
-    let visible = candidates.filter { region.contains($0.coordinate, padding: 0.2) }
+    let maxCount = MarkerDisplayBudget.maxMarkers(latitudeDelta: region.span.latitudeDelta)
+    let visible = candidates.filter { region.contains($0.coordinate, padding: padding) }
 
     guard visible.count > maxCount else {
       return visible
@@ -52,17 +55,49 @@ enum MarkerViewportFilter {
     }
   }
 
-  private static func maxMarkers(for latitudeDelta: Double) -> Int {
-    if latitudeDelta < 0.08 {
-      return 2_000
+  /// The markers on the map that `displaySubset` left out but that stay while the map has
+  /// room for them - see `MarkerDisplayBudget`. Only markers outside the area
+  /// `displaySubset` covers are kept, so the map shows the same markers in and around the
+  /// view as without them. Live `MarkerView`s are not kept: each one is a React view that
+  /// follows the camera.
+  ///
+  /// - Parameters:
+  ///   - displayedKeys: Diff keys of what the map shows now.
+  ///   - shown: What `displaySubset` returned for `region`.
+  ///   - markersByKey: The current markers by diff key. Called only when there is something
+  ///     to keep, so a refresh that keeps nothing does not build it.
+  static func keptMarkers(
+    displayedKeys: some Collection<String>,
+    shown: [MarkerDescriptor],
+    region: MKCoordinateRegion,
+    markersByKey: () -> [String: MarkerDescriptor]
+  ) -> [MarkerDescriptor] {
+    let room = MarkerDisplayBudget.maxMarkers(latitudeDelta: region.span.latitudeDelta) - shown.count
+    guard room > 0, !displayedKeys.isEmpty else {
+      return []
     }
-    if latitudeDelta < 0.5 {
-      return 800
+
+    let shownKeys = Set(shown.map { MarkerClusterEngine.Element.single($0).diffKey })
+    var lookup: [String: MarkerDescriptor]?
+    let keys = MarkerDisplayBudget.keptKeys(displayed: displayedKeys, shown: shownKeys, room: room) { key in
+      if lookup == nil {
+        lookup = markersByKey()
+      }
+      guard
+        let marker = lookup?[key],
+        marker.liveView != true,
+        !region.contains(marker.coordinate, padding: padding)
+      else {
+        return nil
+      }
+      return MarkerDisplayBudget.squaredDistance(
+        fromLatitude: region.center.latitude,
+        longitude: region.center.longitude,
+        toLatitude: marker.coordinate.latitude,
+        longitude: marker.coordinate.longitude
+      )
     }
-    if latitudeDelta < 2.0 {
-      return 350
-    }
-    return 200
+    return keys.compactMap { lookup?[$0] }
   }
 }
 

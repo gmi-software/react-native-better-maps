@@ -55,6 +55,13 @@ internal class MapOverlayController(
    */
   private var datasetGeneration: Int = 0
   private val refreshInbox = RefreshInbox()
+
+  /**
+   * One per dataset, made in [advanceDatasetGeneration]. A refresh carries the one current when it
+   * was asked for, so a task left over from a replaced dataset or compute thread can only fill a
+   * lookup nothing else holds.
+   */
+  private var keyLookup = MarkerKeyLookup()
   private var viewWidthPx: Int = 0
   private var viewHeightPx: Int = 0
   private var idleRefreshRunnable: Runnable? = null
@@ -225,6 +232,10 @@ internal class MapOverlayController(
     val request = ViewportRefreshRequest(
       generation = refreshGeneration,
       index = index,
+      // A view of the array, not a copy.
+      markers = renderState.descriptors.asList(),
+      datasetGeneration = datasetGeneration,
+      keyLookup = keyLookup,
       bounds = bounds,
       latitudeSpan = bounds.northeast.latitude - bounds.southwest.latitude,
       clustering = renderState.clusteringEnabled,
@@ -242,6 +253,10 @@ internal class MapOverlayController(
     executeCompute {
       val pending = refreshInbox.take() ?: return@executeCompute
       val diff = computeViewportDiff(pending)
+      // Most refreshes while the camera moves change nothing; they need no main thread.
+      if (diff.isEmpty) {
+        return@executeCompute
+      }
 
       mainHandler.post {
         if (pending.generation != refreshGeneration) {
@@ -285,8 +300,12 @@ internal class MapOverlayController(
         density,
       )
     } else {
-      MarkerViewportFilter.displaySubset(request.index.candidates(request.bounds), request.bounds, request.latitudeSpan)
-        .map { ClusterElement.Single(it) }
+      val shown = MarkerViewportFilter.displaySubset(request.index.candidates(request.bounds), request.bounds, request.latitudeSpan)
+      val kept =
+        MarkerViewportFilter.keptMarkers(request.displayedVersions.keys, shown, request.bounds, request.latitudeSpan) {
+          request.keyLookup.markers(request.datasetGeneration, request.markers)
+        }
+      (shown + kept).map { ClusterElement.Single(it) }
     }
 
     return computeMarkerRenderDiff(elements, request.displayedVersions)
@@ -295,6 +314,9 @@ internal class MapOverlayController(
   private fun advanceDatasetGeneration() {
     datasetGeneration += 1
     refreshInbox.recordDataset(datasetGeneration)
+    // A new lookup rather than clearing the old one: a task from before the change can still be
+    // building it, and would fill it again with the previous dataset's markers.
+    keyLookup = MarkerKeyLookup()
   }
 
   /**
@@ -867,6 +889,10 @@ internal class MapOverlayController(
   private data class ViewportRefreshRequest(
     val generation: Int,
     val index: MarkerSpatialIndex,
+    /** The markers [index] holds, and their dataset's number, for the markers kept off screen. */
+    val markers: List<MarkerDescriptor>,
+    val datasetGeneration: Int,
+    val keyLookup: MarkerKeyLookup,
     val bounds: LatLngBounds,
     val latitudeSpan: Double,
     val clustering: Boolean,

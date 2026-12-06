@@ -4,7 +4,10 @@ internal data class MarkerRenderDiff(
   val removedKeys: Set<String>,
   val added: List<ClusterElement>,
   val retained: List<ClusterElement>,
-)
+) {
+  val isEmpty: Boolean
+    get() = removedKeys.isEmpty() && added.isEmpty() && retained.isEmpty()
+}
 
 internal fun computeMarkerRenderDiff(
   target: List<ClusterElement>,

@@ -39,7 +39,7 @@ item against your app. Items without a migration step need no change.
   as New York and Tokyo, are framed across the Pacific. Google Maps used to
   grow the bounds one point at a time, so a few orderings of three or more
   widely spread points came out wider than needed; they no longer do.
-  ([#228](https://github.com/gmi-software/react-native-better-maps/issues/228))
+  ([#237](https://github.com/gmi-software/react-native-better-maps/pull/237))
 
 ## Region events
 

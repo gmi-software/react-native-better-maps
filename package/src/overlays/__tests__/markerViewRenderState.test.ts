@@ -146,6 +146,21 @@ describe('clusterZoomCoordinates', () => {
     expect(centre(arc!)).toBeCloseTo(centre(membersArc!), 10);
   });
 
+  test('keeps a padded arc that rounds to just under 180 degrees on its side', () => {
+    const members = [123.75, -123.75000000000003];
+    const arc = smallestLongitudeArc(
+      longitudes(
+        clusterZoomCoordinates(
+          members.map((longitude) => ({ latitude: 0, longitude })),
+        ),
+      ),
+    );
+    for (const longitude of members) {
+      const offset = (((longitude - arc!.west) % 360) + 360) % 360;
+      expect(offset).toBeLessThanOrEqual(arc!.span);
+    }
+  });
+
   test('a cluster whose members are gone fits nothing', () => {
     expect(clusterZoomCoordinates([])).toBeNull();
   });

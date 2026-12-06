@@ -53,3 +53,24 @@ struct LongitudeArcTests {
     #expect(LongitudeArc.smallest(containing: []) == nil)
   }
 }
+
+@Suite
+struct LongitudeNormalizationTests {
+  @Test
+  func leavesTheWorldsEdgesAsTheyAre() {
+    #expect(LongitudeArc.normalized(180) == 180)
+    #expect(LongitudeArc.normalized(-180) == -180)
+    #expect(LongitudeArc.normalized(21) == 21)
+  }
+
+  @Test
+  func bringsALongitudePastAnEdgeBack() {
+    #expect(Swift.abs(LongitudeArc.normalized(180.16) + 179.84) < 1e-9)
+    #expect(Swift.abs(LongitudeArc.normalized(-180.16) - 179.84) < 1e-9)
+  }
+
+  @Test
+  func returnsForAHugeLongitude() {
+    #expect(LongitudeArc.normalized(-5e29).isFinite)
+  }
+}

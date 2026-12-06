@@ -14,6 +14,11 @@ struct LongitudeArc: Equatable {
     return (shifted < 0 ? shifted + 360 : shifted) - 180
   }
 
+  /// The same meridian in [-180, 180], leaving the edges as they are.
+  static func normalized(_ longitude: Double) -> Double {
+    Swift.abs(longitude) > 180 ? wrapped(longitude) : longitude
+  }
+
   /// The shortest stretch of longitude that holds all of `longitudes`: the whole
   /// circle less the widest gap between neighbours. It crosses the antimeridian
   /// when that is the short way. When the gap across the antimeridian ties for the

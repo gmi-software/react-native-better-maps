@@ -10,11 +10,11 @@ extension Region {
     // collapses the bounds to a point.
     let southWest = CLLocationCoordinate2D(
       latitude: max(-90, latitude - latitudeDelta / 2),
-      longitude: normalizedLongitude(longitude - longitudeDelta / 2)
+      longitude: LongitudeArc.normalized(longitude - longitudeDelta / 2)
     )
     let northEast = CLLocationCoordinate2D(
       latitude: min(90, latitude + latitudeDelta / 2),
-      longitude: normalizedLongitude(longitude + longitudeDelta / 2)
+      longitude: LongitudeArc.normalized(longitude + longitudeDelta / 2)
     )
     return GMSCoordinateBounds(coordinate: southWest, coordinate: northEast)
   }
@@ -28,18 +28,11 @@ extension GMSCoordinateBounds {
 
     return Region(
       latitude: southWest.latitude + latitudeDelta / 2,
-      longitude: normalizedLongitude(southWest.longitude + longitudeDelta / 2),
+      longitude: LongitudeArc.normalized(southWest.longitude + longitudeDelta / 2),
       latitudeDelta: latitudeDelta,
       longitudeDelta: longitudeDelta
     )
   }
-}
-
-private func normalizedLongitude(_ longitude: Double) -> Double {
-  var value = longitude
-  while value > 180 { value -= 360 }
-  while value < -180 { value += 360 }
-  return value
 }
 
 extension MKCoordinateRegion {

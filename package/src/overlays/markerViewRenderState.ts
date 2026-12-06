@@ -96,6 +96,8 @@ function clusterZoomDelta(spread: number): number {
  */
 const CLUSTER_ZOOM_MAXIMUM_PADDED_LONGITUDE_DELTA = 320;
 
+const STEP_MARGIN = 1e-9;
+
 function clampLatitude(latitude: number): number {
   return Math.min(Math.max(latitude, -90), 90);
 }
@@ -137,7 +139,10 @@ export function clusterZoomCoordinates(
     ),
   );
   const west = members.west + members.span / 2 - longitudeDelta / 2;
-  const steps = Math.floor(longitudeDelta / (360 - longitudeDelta)) + 1;
+  // The margin keeps a step clearly shorter than the gap: at a step equal to
+  // it within rounding, the two read as a tie and the fit takes the other side.
+  const steps =
+    Math.floor(longitudeDelta / (360 - longitudeDelta) + STEP_MARGIN) + 1;
 
   const points: Coordinate[] = [];
   for (let step = 0; step <= steps; step += 1) {

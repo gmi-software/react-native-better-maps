@@ -100,19 +100,19 @@ against children. `better-bulk` is an extra column.
 
 ### What each metric means
 
-| Metric                                 | How                                                                                                                                                                                   | Caveat                                                                                                                                                                                                                                           |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| JS render+commit of markers            | Native clock at the start of the render of the component that renders the markers, to its `useLayoutEffect`, which runs once the whole subtree, Fabric layout included, has committed | react-native-maps renders `MapView` children only after the native map reports `onMapReady`, so its markers commit in a second, later commit; this times that commit. It does not include work Fabric or Nitro do afterwards on the main thread. |
-| JS, first commit                       | `setState` that mounts the map to its first commit                                                                                                                                    | For better-maps this includes the markers; for react-native-maps it is the empty map. In the cluster suite it includes `useClusterer`'s first Supercluster load.                                                                                 |
-| All drawn by                           | First 100 ms poll at which the number of visible `MKAnnotationView`s reached the value the mount window ended with                                                                    | 100 ms resolution. Counts views MapKit shows (not hidden, alpha > 0), not pixels.                                                                                                                                                                |
-| Main thread quiet from                 | Start of the first 1 s span, after the markers committed, with no main-thread frame longer than 1.5× the display interval                                                             | Frames come from a `CADisplayLink` on the main thread: a long interval is a stalled main thread. MapKit renders tiles and pins off the main thread, so this is not "pixels done".                                                                |
-| **Settled**                            | The later of "all drawn by" and "main thread quiet from"                                                                                                                              | The comparable end point of a mount.                                                                                                                                                                                                             |
-| Worst frame, long frames, main blocked | Display-link intervals over the window: the longest; the count longer than 1.5× the display interval; the sum of time beyond the display interval                                     | Absolute counts, not percentages, so windows of equal length compare.                                                                                                                                                                            |
-| JS blocked, JS long frames             | The same over `requestAnimationFrame` stamps on the JS thread                                                                                                                         | JS-thread availability, not UI smoothness.                                                                                                                                                                                                       |
-| p50 / p95 / p99 while animating        | Display-link intervals during each camera leg's animation (leg start to its duration + 250 ms)                                                                                        |                                                                                                                                                                                                                                                  |
-| Dropped frames                         | Display refreshes that passed without a main-thread frame                                                                                                                             |                                                                                                                                                                                                                                                  |
-| onMapReady at                          | Mount to the library's `onMapReady`                                                                                                                                                   | Not comparable: react-native-maps fires it from MapKit's `mapViewWillStartRenderingMap` (after committing its markers), better-maps after the map finished loading or rendering. Left out of the tables here; `summarize.ts` prints it.          |
-| Memory                                 | `phys_footprint` of the app process (`task_info`), the number Xcode's memory gauge and jetsam use, read in the app                                                                    | Simulator process on a Mac: fine for comparing the two libraries, not a device number. Includes the React Native runtime and MapKit.                                                                                                             |
+| Metric                                 | How                                                                                                                                                                                   | Caveat                                                                                                                                                                                                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JS render+commit of markers            | Native clock at the start of the render of the component that renders the markers, to its `useLayoutEffect`, which runs once the whole subtree, Fabric layout included, has committed | react-native-maps renders `MapView` children only after the native map reports `onMapReady`, so its markers commit in a second, later commit; this times that commit. It does not include work Fabric or Nitro do afterwards on the main thread.   |
+| JS, first commit                       | `setState` that mounts the map to its first commit                                                                                                                                    | For better-maps this includes the markers; for react-native-maps it is the empty map. In the cluster suite it includes `useClusterer`'s first Supercluster load.                                                                                   |
+| All drawn by                           | First 100 ms poll at which the number of visible `MKAnnotationView`s reached the value the mount window ended with, at the time the main thread counted them                          | 100 ms resolution. Counts views MapKit shows (not hidden, alpha > 0), not pixels. The sessions below stamped a poll when JS asked for it; a poll asked for during a long main-thread frame is dated to that frame's end, when the count could run. |
+| Main thread quiet from                 | Start of the first 1 s span, after the markers committed, with no main-thread frame longer than 1.5× the display interval                                                             | Frames come from a `CADisplayLink` on the main thread: a long interval is a stalled main thread. MapKit renders tiles and pins off the main thread, so this is not "pixels done".                                                                  |
+| **Settled**                            | The later of "all drawn by" and "main thread quiet from"                                                                                                                              | The comparable end point of a mount.                                                                                                                                                                                                               |
+| Worst frame, long frames, main blocked | Display-link intervals over the window: the longest; the count longer than 1.5× the display interval; the sum of time beyond the display interval                                     | Absolute counts, not percentages, so windows of equal length compare. Counted from the start of the window: a first callback more than one display interval late makes the wait before it a frame.                                                 |
+| JS blocked, JS long frames             | The same over `requestAnimationFrame` stamps on the JS thread                                                                                                                         | JS-thread availability, not UI smoothness. Counted from the start of the window as above, so JS work that runs before the first callback (a first render) is in it.                                                                                |
+| p50 / p95 / p99 while animating        | Display-link intervals during each camera leg's animation (leg start to its duration + 250 ms)                                                                                        |                                                                                                                                                                                                                                                    |
+| Dropped frames                         | Display refreshes that passed without a main-thread frame                                                                                                                             |                                                                                                                                                                                                                                                    |
+| onMapReady at                          | Mount to the library's `onMapReady`                                                                                                                                                   | Not comparable: react-native-maps fires it from MapKit's `mapViewWillStartRenderingMap` (after committing its markers), better-maps after the map finished loading or rendering. Left out of the tables here; `summarize.ts` prints it.            |
+| Memory                                 | `phys_footprint` of the app process (`task_info`), the number Xcode's memory gauge and jetsam use, read in the app                                                                    | Simulator process on a Mac: fine for comparing the two libraries, not a device number. Includes the React Native runtime and MapKit.                                                                                                               |
 
 ## Results
 
@@ -128,6 +128,18 @@ harness before it was committed, the second the harness as committed here
 (before two comment fixes); each result file records the commit and whether
 the tree was clean. One later session on `main` 8d4abc0 is compared with them
 in [Re-run on main after #232](#re-run-on-main-after-232).
+
+Every table is derived from the raw results by `benchmarks/summarize.ts`. Two
+of its definitions were corrected after the sessions ran, and the tables were
+re-derived from the same results: a window's frames now count from the
+window's start (before, work that held a thread until its first callback was
+missed), and a draw poll asked for during a long main-thread frame is dated
+to that frame's end. "All drawn by" moved later, by up to 2× at 1,000–2,000
+markers, and "JS blocked" at a cluster mount moved up, most for
+react-native-maps (203 instead of 50 ms at 20,000 points). No "Settled" value
+and no number in the repeatability tables changed. The app now stamps draw
+polls on the main thread and checks each marker state against two
+checksums; these sessions ran before that.
 
 ### Noise floor
 
@@ -149,13 +161,13 @@ way for every library.
 | ------- | ------------- | -------------------------------: | ------------------------: | ----------------: | ---------------: | --------------------: | ----------------: | --------------: |
 | 100     | `better`      |                    1.4 (1.3–1.6) |                   2 (2–2) |     111 (110–112) |    111 (110–112) |            59 (40–63) |        67 (33–83) |      29 (22–39) |
 | 100     | `better-bulk` |                    0.5 (0.3–0.9) |                   1 (0–1) |     109 (109–112) |    109 (109–112) |            45 (36–62) |        33 (33–67) |      34 (22–36) |
-| 100     | `rnmaps`      |                    1.4 (1.2–1.4) |               58 (57–538) |     110 (109–644) |    219 (203–694) |           64 (62–534) |       83 (83–551) |      34 (22–46) |
-| 1,000   | `better`      |                    3.2 (3.1–6.7) |                   3 (3–7) |     236 (118–560) | 1268 (1234–1745) |         122 (102–330) |     300 (233–737) |      48 (36–74) |
-| 1,000   | `better-bulk` |                    2.9 (1.0–3.0) |                   3 (1–3) |     106 (104–115) | 1214 (1189–1238) |         122 (112–122) |     269 (233–269) |      46 (37–53) |
-| 1,000   | `rnmaps`      |                 11.9 (11.8–14.0) |                67 (62–84) |     115 (105–234) | 1136 (1109–1148) |           92 (67–101) |     170 (156–183) |      46 (42–68) |
-| 2,000   | `better`      |                  10.7 (9.2–10.8) |                 11 (9–11) |     115 (113–126) | 1155 (1142–1411) |         196 (191–225) |     467 (450–467) |      61 (51–75) |
-| 2,000   | `better-bulk` |                    3.4 (3.2–5.3) |                   3 (3–5) |     107 (105–229) | 1159 (1150–1419) |         174 (170–200) |     467 (452–483) |      53 (50–67) |
-| 2,000   | `rnmaps`      |                 26.6 (26.3–31.1) |               93 (89–129) |     267 (254–269) | 1284 (1265–1298) |         141 (140–155) |     334 (333–334) |     89 (71–113) |
+| 100     | `rnmaps`      |                    1.4 (1.2–1.4) |               58 (57–538) |     110 (109–668) |    219 (203–694) |           64 (62–534) |       83 (83–551) |      34 (22–46) |
+| 1,000   | `better`      |                    3.2 (3.1–6.7) |                   3 (3–7) |     236 (139–600) | 1268 (1234–1745) |         122 (102–330) |     300 (233–737) |      48 (36–74) |
+| 1,000   | `better-bulk` |                    2.9 (1.0–3.0) |                   3 (1–3) |     148 (136–154) | 1214 (1189–1238) |         122 (112–122) |     269 (233–269) |      46 (37–53) |
+| 1,000   | `rnmaps`      |                 11.9 (11.8–14.0) |                67 (62–84) |     154 (141–234) | 1136 (1109–1148) |           92 (67–101) |     170 (156–183) |      46 (42–68) |
+| 2,000   | `better`      |                  10.7 (9.2–10.8) |                 11 (9–11) |     222 (209–227) | 1155 (1142–1411) |         196 (191–225) |     467 (450–467) |      61 (51–75) |
+| 2,000   | `better-bulk` |                    3.4 (3.2–5.3) |                   3 (3–5) |     226 (194–241) | 1159 (1150–1419) |         174 (170–200) |     467 (452–483) |      53 (50–67) |
+| 2,000   | `rnmaps`      |                 26.6 (26.3–31.1) |               93 (89–129) |     278 (267–286) | 1284 (1265–1298) |         141 (140–155) |     334 (333–334) |     89 (71–113) |
 
 - **JS**: rendering and committing the markers takes better-maps 2.2–3.7×
   less JS time at 1,000 and 2,000 (`<Marker>` children are collected into one
@@ -259,10 +271,10 @@ camera legs better-maps drew 51–68 annotations, react-native-clusterer 5–9
 
 | Points | Library  | JS, first commit (ms) | All drawn by (ms) |  Settled (ms) | Worst main frame (ms) | Main blocked (ms) | JS blocked (ms) | Drawn |
 | ------ | -------- | --------------------: | ----------------: | ------------: | --------------------: | ----------------: | --------------: | ----: |
-| 5,000  | `better` |        8.2 (5.9–13.2) |     127 (123–239) | 209 (141–239) |           56 (35–102) |       83 (35–104) |      48 (44–50) |     6 |
-| 5,000  | `rnmaps` |       14.2 (7.0–17.0) |     122 (121–122) | 221 (204–221) |            70 (54–70) |        87 (83–87) |      54 (46–72) |     7 |
-| 20,000 | `better` |      31.1 (23.1–34.1) |     140 (132–150) | 174 (165–185) |            36 (35–42) |        36 (35–51) |      57 (26–57) |     9 |
-| 20,000 | `rnmaps` |      47.1 (40.5–47.2) |     159 (153–172) | 252 (248–261) |            61 (59–61) |        83 (83–83) |      50 (26–61) |     8 |
+| 5,000  | `better` |        8.2 (5.9–13.2) |     141 (127–239) | 209 (141–239) |           56 (35–102) |       83 (35–104) |      48 (44–50) |     6 |
+| 5,000  | `rnmaps` |       14.2 (7.0–17.0) |     122 (121–122) | 221 (204–221) |            70 (54–70) |        87 (83–87) |      68 (63–99) |     7 |
+| 20,000 | `better` |      31.1 (23.1–34.1) |     174 (165–185) | 174 (165–185) |            36 (35–42) |        36 (35–51) |      64 (43–72) |     9 |
+| 20,000 | `rnmaps` |      47.1 (40.5–47.2) |     159 (153–172) | 252 (248–261) |            61 (59–61) |        83 (83–83) |   203 (163–205) |     8 |
 
 At 20,000 points better-maps settles 78 ms sooner (174 vs 252 ms; 263 vs
 441 ms in the second session) with less than half the main-thread time
@@ -270,9 +282,11 @@ blocked (36 vs 83 ms; 67 vs 300 ms); react-native-clusterer's
 first commit carries its Supercluster load and its markers wait for
 `onMapReady`. `useClusterer` 5.0.2 passes a built index to `useState`, not a
 function that builds it, so it indexes every point on every render of the
-component, and once more in an effect after the mount. At 5,000 points
-better-maps settled sooner in both sessions, by 12 ms here and by 219 ms in
-the second. A third session on current `main` did not reproduce the 20,000
+component, and once more in an effect after the mount. That work keeps the
+JS thread blocked for 203 ms of the mount at 20,000 points against 64 ms for
+better-maps (227 vs 71 ms in the second session), most of it before the
+first frame after the mount. At 5,000 points better-maps settled sooner in
+both sessions, by 12 ms here and by 219 ms in the second. A third session on current `main` did not reproduce the 20,000
 point lead: see [Re-run on main after #232](#re-run-on-main-after-232).
 
 | Points | Library  | p95 / p99 while animating (ms) | Long frames | Dropped frames | Worst frame (ms) | Main blocked (ms) | JS long frames |   Legs took (ms) |
@@ -361,14 +375,15 @@ with the library order reversed (`rnmaps` first). Medians of each session, first
 | Clusters: settled (ms)                  |  5,000 |          209 / 159 |          221 / 378 | better-maps                            |
 | Clusters: settled (ms)                  | 20,000 |          174 / 263 |          252 / 441 | better-maps                            |
 | Clusters: main blocked at mount (ms)    | 20,000 |            36 / 67 |           83 / 300 | better-maps                            |
+| Clusters: JS blocked at mount (ms)      | 20,000 |            64 / 71 |          203 / 227 | better-maps                            |
 | Clusters: camera long frames            |  5,000 |              5 / 7 |              5 / 5 | neither: within 5% in one session      |
 | Clusters: camera long frames            | 20,000 |            10 / 12 |              4 / 6 | react-native-maps                      |
 | Clusters: camera main blocked (ms)      |  5,000 |          133 / 167 |           83 / 100 | react-native-maps                      |
 | Clusters: camera main blocked (ms)      | 20,000 |          205 / 241 |           83 / 270 | neither: flipped                       |
 
 "Within 5%" counts as a tie. JS time per marker commit or update, settling
-100 plain markers and settling clusters held in both sessions in
-better-maps' favour; main-thread blocking with 1,000–2,000 plain markers
+100 plain markers, settling clusters and JS blocked at a 20,000-point cluster
+mount held in both sessions in better-maps' favour; main-thread blocking with 1,000–2,000 plain markers
 (mount, camera, updates at 2,000) and camera long frames held in
 react-native-maps' favour. Settling 1,000–2,000 plain markers did not hold
 either way. Absolute values moved by up to 75% between sessions for the same
@@ -407,6 +422,7 @@ second / this session:
 | Clusters: settled (ms)                  |  5,000 |          209 / 159 / 153 |          221 / 378 / 283 | better-maps                        |
 | Clusters: settled (ms)                  | 20,000 |          174 / 263 / 246 |          252 / 441 / 247 | neither: equal in the 3rd          |
 | Clusters: main blocked at mount (ms)    | 20,000 |            36 / 67 / 100 |            83 / 300 / 83 | neither: flipped in the 3rd        |
+| Clusters: JS blocked at mount (ms)      | 20,000 |             64 / 71 / 55 |          203 / 227 / 189 | better-maps                        |
 | Clusters: camera long frames            |  5,000 |                5 / 7 / 5 |                5 / 5 / 5 | neither                            |
 | Clusters: camera long frames            | 20,000 |              10 / 12 / 8 |                4 / 6 / 3 | react-native-maps                  |
 | Clusters: camera main blocked (ms)      |  5,000 |          133 / 167 / 100 |           83 / 100 / 100 | neither: equal in the 3rd          |
@@ -491,9 +507,9 @@ bun benchmarks/run-ios-sim.ts --udid <udid> --suite plain --markers 100 --runs 0
 bun benchmarks/run-ios-sim.ts --udid <udid> --suite cluster --markers 5000 --runs 0 --tag warmup
 
 # Noise floor, plain markers, clustering
-bun benchmarks/run-ios-sim.ts --udid <udid> --suite idle --libraries better,rnmaps,better-bulk
-bun benchmarks/run-ios-sim.ts --udid <udid> --suite plain --libraries better,rnmaps,better-bulk
-bun benchmarks/run-ios-sim.ts --udid <udid> --suite cluster --libraries better,rnmaps
+bun benchmarks/run-ios-sim.ts --udid <udid> --suite idle --libraries better,rnmaps,better-bulk --tag main
+bun benchmarks/run-ios-sim.ts --udid <udid> --suite plain --libraries better,rnmaps,better-bulk --tag main
+bun benchmarks/run-ios-sim.ts --udid <udid> --suite cluster --libraries better,rnmaps --tag main
 
 # Second session, library order reversed
 bun benchmarks/run-ios-sim.ts --udid <udid> --suite plain --libraries rnmaps,better-bulk,better --tag rev
@@ -510,13 +526,18 @@ for n in 5000 20000; do
     --runs 1 --warmups 0 --launches 3 --markers $n --libraries better,rnmaps --tag mem
 done
 
-bun benchmarks/summarize.ts benchmarks/results/plain-*.json benchmarks/results/cluster-*.json
+# One summary per session: a glob over both would pool their runs
+bun benchmarks/summarize.ts benchmarks/results/{plain,cluster}-*-main-*.json
+bun benchmarks/summarize.ts benchmarks/results/{plain,cluster}-*-rev-*.json
+bun benchmarks/summarize.ts benchmarks/results/{plain,cluster}-*-mem-*.json
 ```
 
-`--launcher` takes the command that launches the app; the default is
-`agent-device` (`agent-device open <bundle> --relaunch --launch-args …`), which
-is how these numbers were taken. `--launcher simctl` uses
-`xcrun simctl launch` instead. `benchmarks/frames.ts` holds every
+`--launcher` takes the command that launches the app. The default,
+`agent-device`, runs `agent-device open <bundle> --relaunch --launch-args …
+--platform ios --udid <udid>`. Any other command gets the same arguments
+without `--platform` and `--udid`, so it must already target that simulator;
+these numbers were taken with an `agent-device` bound to it that way.
+`--launcher simctl` uses `xcrun simctl launch` instead. `benchmarks/frames.ts` holds every
 definition (long frame, settle, percentiles), with tests next to it; the app
 records raw timestamps only, so a definition can change without a new run.
 

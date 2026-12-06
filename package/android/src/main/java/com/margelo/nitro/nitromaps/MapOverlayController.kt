@@ -311,6 +311,10 @@ internal class MapOverlayController(
   private fun advanceDatasetGeneration() {
     datasetGeneration += 1
     refreshInbox.recordDataset(datasetGeneration)
+    // The lookup holds the previous dataset's markers, which a small or empty dataset, drawn
+    // without the compute thread, would never replace.
+    val lookup = keyLookup
+    executeCompute { lookup.clear() }
   }
 
   /**

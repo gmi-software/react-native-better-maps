@@ -29,7 +29,8 @@ final class MarkerKeyLookup {
     return markersByKey
   }
 
-  /// Lets go of the markers, for a pipeline that no longer shows them.
+  /// Lets go of the markers, so a replaced dataset is not held until the next refresh that
+  /// keeps one.
   func clear() {
     markersByKey = [:]
     datasetGeneration = nil

@@ -524,9 +524,6 @@ final class MarkerRenderPipeline {
     spatialIndex = nil
     markersFingerprint = 0
     clusteringEnabled = false
-    computeQueue.async { [keyLookup] in
-      keyLookup.clear()
-    }
   }
 
   func setClusteringEnabled(_ enabled: Bool) -> Bool {
@@ -717,6 +714,11 @@ final class MarkerRenderPipeline {
   private func advanceDatasetGeneration() {
     datasetGeneration += 1
     refreshInbox.record(datasetGeneration: datasetGeneration)
+    // The lookup holds the previous dataset's markers, which a small or empty dataset, drawn
+    // without the compute queue, would never replace.
+    computeQueue.async { [keyLookup] in
+      keyLookup.clear()
+    }
   }
 
   private static func computeViewportDiff(

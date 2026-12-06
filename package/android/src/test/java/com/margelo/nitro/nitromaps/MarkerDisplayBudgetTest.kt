@@ -5,6 +5,8 @@ import com.google.android.gms.maps.model.LatLngBounds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * [MarkerDisplayBudget] and the refresh it drives without clustering: [MarkerSpatialIndex],
@@ -226,6 +228,42 @@ class MarkerDisplayBudgetTest {
     assertTrue(first === lookup.markers(1, city.asList()))
     val second = lookup.markers(2, city.copyOfRange(0, 10).asList())
     assertEquals(10, second.size)
+  }
+
+  @Test
+  fun `a cleared lookup lets go of its markers`() {
+    val lookup = MarkerKeyLookup()
+    val first = lookup.markers(1, city.asList())
+
+    lookup.clear()
+
+    // Rebuilt rather than served from the cache, even for the same dataset.
+    assertTrue(first !== lookup.markers(1, city.asList()))
+  }
+
+  @Test
+  fun `two threads using one lookup each get their own dataset`() {
+    // A compute task from before MapOverlayController.clear can run next to the new thread's.
+    val lookup = MarkerKeyLookup()
+    val start = CyclicBarrier(2)
+    val failures = AtomicInteger()
+    // Small datasets, so the two threads keep rebuilding the lookup over each other.
+    val threads =
+      listOf(1 to city.copyOfRange(0, 10).asList(), 2 to city.copyOfRange(10, 30).asList()).map { (generation, markers) ->
+        Thread {
+          start.await()
+          repeat(20_000) {
+            if (lookup.markers(generation, markers).size != markers.size) {
+              failures.incrementAndGet()
+            }
+          }
+        }
+      }
+
+    threads.forEach(Thread::start)
+    threads.forEach(Thread::join)
+
+    assertEquals(0, failures.get())
   }
 
   @Test

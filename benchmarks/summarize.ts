@@ -109,9 +109,10 @@ const displayInterval = (frames: Frame[]) =>
 const megabytes = (bytes: number | null) => (bytes == null ? null : bytes / MB);
 
 /**
- * When the visible annotation count first reached the value it ended the
- * mount window with, and kept it: the markers (or clusters) are all drawn.
- * Polled every 100 ms, so it is that coarse.
+ * The first poll from which the visible annotation count stayed at the last
+ * poll's count: the markers (or clusters) are all drawn. JS polls 100 ms
+ * after each count returns, so it is at least that coarse; a last count of
+ * zero gives no time.
  *
  * The count is taken on the main thread. Schema 1 results stamped a poll when
  * JS asked for it and did not record when the count ran. When the request

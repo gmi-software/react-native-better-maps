@@ -35,6 +35,40 @@ export function jsFrames(stamps: number[], expected: number): Frame[] {
   );
 }
 
+/**
+ * Main-thread frames of a window that started at `start`. When the first
+ * callback came more than one display interval after `start`, the time before
+ * it is a frame of its own: work that held the thread from the start of the
+ * window (a mount's first render, for one) would otherwise fall before the
+ * first interval. A shorter wait is only where the window fell in the refresh
+ * cycle, so it adds no frame.
+ */
+export function mainFramesFrom(
+  start: number,
+  timestamps: number[],
+  expected: number[],
+): Frame[] {
+  const interval = expected[0] ?? 1000 / 60;
+  if (timestamps.length === 0 || timestamps[0] - start <= interval) {
+    return mainFrames(timestamps, expected);
+  }
+  return mainFrames([start, ...timestamps], [interval, ...expected]);
+}
+
+/** `jsFrames` of a window that started at `start`, as `mainFramesFrom`. */
+export function jsFramesFrom(
+  start: number,
+  stamps: number[],
+  expected: number,
+): Frame[] {
+  return jsFrames(
+    stamps.length > 0 && stamps[0] - start > expected
+      ? [start, ...stamps]
+      : stamps,
+    expected,
+  );
+}
+
 export const isLong = (frame: Frame) =>
   frame.interval > frame.expected * LONG_FRAME_FACTOR;
 
@@ -118,10 +152,12 @@ export function settleAfter(
   recordedUntil: number,
   quietMs = 1000,
 ): number | null {
+  // By start: long frames of different threads overlap, and one that starts
+  // earlier but ends later still breaks the span before the other.
   const long = threads
     .flat()
     .filter((frame) => isLong(frame) && frame.end > from)
-    .sort((a, b) => a.end - b.end);
+    .sort((a, b) => a.end - a.interval - (b.end - b.interval));
   let start = from;
   for (const frame of long) {
     const frameStart = frame.end - frame.interval;

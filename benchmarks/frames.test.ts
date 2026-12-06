@@ -1,10 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import {
   jsFrames,
+  jsFramesFrom,
   mainFrames,
+  mainFramesFrom,
   percentile,
   settleAfter,
   summarize,
+  type Frame,
 } from './frames';
 
 /** Display-link stamps every `step` ms from `start`, with gaps inserted. */
@@ -49,6 +52,41 @@ describe('summarize', () => {
     );
     // Callbacks every 16.7 ms: those ending at 516.7 … 1000 ms.
     expect(summarize(frames, 508, 1008).frames).toBe(30);
+  });
+});
+
+describe('frames from a window start', () => {
+  const frameMs = 1000 / 60;
+
+  test('counts the time before a late first callback as a frame', () => {
+    // The window starts at 0; the thread is busy until the first stamp at 150.
+    const frames = jsFramesFrom(0, stamps(150, 10, frameMs), frameMs);
+    expect(frames).toHaveLength(10);
+    expect(frames[0].interval).toBeCloseTo(150);
+    expect(summarize(frames).longFrames).toBe(1);
+  });
+
+  test('adds nothing when the first callback came within one interval', () => {
+    // A display-link timestamp is the vsync time, which can precede the start;
+    // a callback up to one interval late is only the refresh phase.
+    for (const first of [-3, 10]) {
+      const timestamps = stamps(first, 10, frameMs);
+      const expected = timestamps.map(() => frameMs);
+      expect(mainFramesFrom(0, timestamps, expected)).toEqual(
+        mainFrames(timestamps, expected),
+      );
+    }
+    expect(jsFramesFrom(0, stamps(12, 10, frameMs), frameMs)).toHaveLength(9);
+  });
+
+  test('judges the leading main-thread frame against the first interval', () => {
+    const timestamps = stamps(80, 5, 1000 / 120);
+    const frames = mainFramesFrom(
+      0,
+      timestamps,
+      timestamps.map(() => 1000 / 120),
+    );
+    expect(frames[0]).toEqual({ end: 80, interval: 80, expected: 1000 / 120 });
   });
 });
 
@@ -97,6 +135,19 @@ describe('settleAfter', () => {
     const settled = settleAfter([quietMain, js], 1000, 6000)!;
     const jsLong = js.find((frame) => frame.interval > 100)!;
     expect(settled).toBeCloseTo(jsLong.end - 1000);
+  });
+
+  test('orders overlapping long frames of two threads by their start', () => {
+    // Main is long over 1500-1600, JS over 500-2000: the JS frame starts
+    // first, so nothing is quiet before 2000.
+    const long = (start: number, end: number): Frame => ({
+      end,
+      interval: end - start,
+      expected: frameMs,
+    });
+    expect(settleAfter([[long(1500, 1600)], [long(500, 2000)]], 0, 4000)).toBe(
+      2000,
+    );
   });
 
   test('is null when no quiet span fits in the recording', () => {

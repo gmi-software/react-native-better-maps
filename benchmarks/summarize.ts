@@ -11,8 +11,9 @@
  */
 import { readFileSync } from 'node:fs';
 import {
-  jsFrames,
-  mainFrames,
+  isLong,
+  jsFramesFrom,
+  mainFramesFrom,
   median,
   settleAfter,
   summarize,
@@ -48,7 +49,7 @@ interface Run {
     censusPolls: { at: number; onScreen: number }[];
     drawPolls?: { at: number; visible: number }[];
     jsMs: number;
-    frames: Recording;
+    frames: Recording | null;
     js: number[];
   };
   censusAfterMount: Census | null;
@@ -73,14 +74,20 @@ interface Run {
     markerCommits: MarkerCommit[];
     finalStateApplied: boolean;
   } | null;
+  /** Null where the app could not read its footprint. */
   memory: {
-    beforeMount: number;
-    afterMount: number;
-    afterPhases: number;
-    afterUnmount: number;
+    beforeMount: number | null;
+    afterMount: number | null;
+    afterPhases: number | null;
+    afterUnmount: number | null;
   };
 }
 interface Result {
+  /**
+   * 1: draw polls carry the time JS asked for the count; 2: the time the
+   * main thread took it.
+   */
+  schema?: number;
   config: { library: string; suite: string; phases: string[] };
   host?: { simulator: string; runtime: string; commit: string };
   runs: Run[];
@@ -92,38 +99,61 @@ const MB = 1024 * 1024;
 const LEG_TAIL_MS = 250;
 
 const framesOf = (recording: Recording) =>
-  mainFrames(recording.timestampsMs, recording.expectedMs);
+  mainFramesFrom(
+    recording.startedAtMs,
+    recording.timestampsMs,
+    recording.expectedMs,
+  );
 const displayInterval = (frames: Frame[]) =>
   median(frames.map((frame) => frame.expected)) || 1000 / 60;
+const megabytes = (bytes: number | null) => (bytes == null ? null : bytes / MB);
 
 /**
  * When the visible annotation count first reached the value it ended the
  * mount window with, and kept it: the markers (or clusters) are all drawn.
  * Polled every 100 ms, so it is that coarse.
+ *
+ * The count is taken on the main thread. Schema 1 results stamped a poll when
+ * JS asked for it, so a poll asked for while the main thread was stuck in a
+ * long frame was counted only when that frame ended: that end is its time.
  */
-function drawnAt(run: Run): { at: number; count: number } | null {
+function drawnAt(
+  run: Run,
+  main: Frame[],
+  schema: number,
+): { at: number; count: number } | null {
   const polls = run.mount.drawPolls ?? [];
   if (polls.length === 0) return null;
   const final = polls[polls.length - 1].visible;
   let index = polls.length - 1;
   while (index > 0 && polls[index - 1].visible === final) index -= 1;
-  return { at: polls[index].at - run.mount.startedAt, count: final };
+  const asked = polls[index].at;
+  const stuck =
+    schema < 2
+      ? main.find(
+          (frame) =>
+            isLong(frame) &&
+            frame.end - frame.interval <= asked &&
+            asked < frame.end,
+        )
+      : undefined;
+  return { at: (stuck?.end ?? asked) - run.mount.startedAt, count: final };
 }
 
 /** Metrics of one measured run; null where the phase did not run. */
-function runMetrics(run: Run) {
+function runMetrics(run: Run, frames: Recording, schema: number) {
   const mount = run.mount;
-  const main = framesOf(mount.frames);
-  const js = jsFrames(mount.js, displayInterval(main));
+  const main = framesOf(frames);
+  const js = jsFramesFrom(mount.startedAt, mount.js, displayInterval(main));
   const firstMarkers = mount.markerCommits[0];
   // The settle search starts once the markers are committed: react-native-maps
   // commits them only after its map reports ready.
   const from = Math.max(mount.commitAt, firstMarkers?.committedAt ?? 0);
   const settle = (threads: Frame[][]) => {
-    const after = settleAfter(threads, from, mount.frames.stoppedAtMs);
+    const after = settleAfter(threads, from, frames.stoppedAtMs);
     return after == null ? null : after + from - mount.startedAt;
   };
-  const drawn = drawnAt(run);
+  const drawn = drawnAt(run, main, schema);
   const settleMain = settle([main]);
   const mountMain = summarize(main, mount.startedAt);
   const mountJs = summarize(js, mount.startedAt);
@@ -131,7 +161,11 @@ function runMetrics(run: Run) {
   let camera = null;
   if (run.camera != null) {
     const cameraMain = framesOf(run.camera.frames);
-    const cameraJs = jsFrames(run.camera.js, displayInterval(cameraMain));
+    const cameraJs = jsFramesFrom(
+      run.camera.startedAt,
+      run.camera.js,
+      displayInterval(cameraMain),
+    );
     const active = (frames: Frame[]) =>
       run.camera!.legs.flatMap((leg, index) =>
         frames.filter(
@@ -169,7 +203,11 @@ function runMetrics(run: Run) {
   let updates = null;
   if (run.updates != null) {
     const updatesMain = framesOf(run.updates.frames);
-    const updatesJs = jsFrames(run.updates.js, displayInterval(updatesMain));
+    const updatesJs = jsFramesFrom(
+      run.updates.startedAt,
+      run.updates.js,
+      displayInterval(updatesMain),
+    );
     const renderCommit = run.updates.markerCommits.map(
       (commit) => commit.committedAt - commit.renderStartedAt,
     );
@@ -221,11 +259,14 @@ function runMetrics(run: Run) {
     camera,
     updates,
     memory: {
-      beforeMountMb: run.memory.beforeMount / MB,
-      afterMountMb: run.memory.afterMount / MB,
-      mountDeltaMb: (run.memory.afterMount - run.memory.beforeMount) / MB,
-      afterPhasesMb: run.memory.afterPhases / MB,
-      afterUnmountMb: run.memory.afterUnmount / MB,
+      beforeMountMb: megabytes(run.memory.beforeMount),
+      afterMountMb: megabytes(run.memory.afterMount),
+      mountDeltaMb:
+        run.memory.afterMount == null || run.memory.beforeMount == null
+          ? null
+          : megabytes(run.memory.afterMount - run.memory.beforeMount),
+      afterPhasesMb: megabytes(run.memory.afterPhases),
+      afterUnmountMb: megabytes(run.memory.afterUnmount),
     },
   };
 }
@@ -255,6 +296,8 @@ interface Cell {
   memoryOnly: boolean;
   runs: Metrics[];
   validationCountMs: (number | null)[];
+  /** What the validation runs drew at the end of the mount window. */
+  validationDrawn: number[];
   problems: string[];
 }
 const cells = new Map<string, Cell>();
@@ -279,14 +322,39 @@ for (const [file, result] of results) {
         memoryOnly,
         runs: [],
         validationCountMs: [],
+        validationDrawn: [],
         problems: [],
       } satisfies Cell);
     cells.set(key, cell);
+    const name = `${file} ${run.validation ? 'validation run' : `run ${run.runIndex}`}`;
+    if (run.updates != null) {
+      // Only validation runs check each state (appliedBeforeNext is null in
+      // measured runs); every run checks the last one.
+      const stale = run.updates.ticks.filter(
+        (tick) => tick.appliedBeforeNext === false,
+      ).length;
+      if (stale > 0) {
+        cell.problems.push(
+          `${name}: ${stale} update(s) not on the map by the next`,
+        );
+      }
+      if (!run.updates.finalStateApplied) {
+        cell.problems.push(`${name}: last update not on the map`);
+      }
+    }
     if (run.validation) {
       cell.validationCountMs.push(timeToFinalCount(run));
+      if (run.censusAfterMount != null) {
+        cell.validationDrawn.push(run.censusAfterMount.onScreen);
+      }
       continue;
     }
-    const metrics = runMetrics(run);
+    const frames = run.mount.frames;
+    if (frames == null || frames.timestampsMs.length < 2) {
+      cell.problems.push(`${name}: no main-thread frames, left out`);
+      continue;
+    }
+    const metrics = runMetrics(run, frames, result.schema ?? 1);
     cell.runs.push(metrics);
     if (
       result.config.suite === 'plain' &&
@@ -296,16 +364,27 @@ for (const [file, result] of results) {
         `${file} run ${run.runIndex}: ${metrics.mount.onScreen} of ${run.markers} drawn`,
       );
     }
-    if (metrics.updates != null && !metrics.updates.finalStateApplied) {
-      cell.problems.push(
-        `${file} run ${run.runIndex}: last update not on the map`,
-      );
-    }
     if (metrics.mount.settleMainMs == null) {
       cell.problems.push(
         `${file} run ${run.runIndex}: main thread did not settle`,
       );
     }
+  }
+}
+
+for (const cell of cells.values()) {
+  // Measured runs must draw what the validation run drew: the plain check
+  // above does not cover clusters.
+  const expected = cell.validationDrawn[cell.validationDrawn.length - 1];
+  const differing = cell.runs.filter(
+    (metrics) => expected != null && metrics.mount.onScreen !== expected,
+  );
+  if (differing.length > 0) {
+    cell.problems.push(
+      `measured runs drew ${differing
+        .map((metrics) => metrics.mount.onScreen)
+        .join(', ')}, the validation run ${expected}`,
+    );
   }
 }
 

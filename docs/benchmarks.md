@@ -20,7 +20,7 @@ phone.
 |                          |                                                                                                                            |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | Date                     | 2026-12-06                                                                                                                 |
-| react-native-better-maps | 1.2.1: library source as on `main` 8b9793a (the benchmark branch changes nothing under `package/`)                         |
+| react-native-better-maps | 1.2.1: library source as on `main` 8b9793a, before #232 (the benchmark changes nothing under `package/`)                   |
 | react-native-maps        | 1.29.11, the version Expo SDK 58 pins                                                                                      |
 | react-native-clusterer   | 5.0.2 (declares `react-native-nitro-modules` `^0.31.5`; builds and runs with 0.37.2)                                       |
 | App                      | the example app: Expo 58.0.23, React Native 0.88.1, New Architecture, Hermes, Nitro 0.37.2; Release build, bundle embedded |
@@ -122,6 +122,12 @@ runs of a cell come from one launch, so the brackets show the spread within a
 process, not between launches. A second session with the library order
 reversed checks which differences hold: see [Repeatability](#repeatability);
 the text below claims only those.
+
+Both sessions ran the library source of `main` 8b9793a. The first ran the
+harness before it was committed, the second the harness as committed here
+(before two comment fixes); each result file records the commit and whether
+the tree was clean. One later session on `main` 8d4abc0 is compared with them
+in [Re-run on main after #232](#re-run-on-main-after-232).
 
 ### Noise floor
 
@@ -266,7 +272,8 @@ first commit carries its Supercluster load and its markers wait for
 function that builds it, so it indexes every point on every render of the
 component, and once more in an effect after the mount. At 5,000 points
 better-maps settled sooner in both sessions, by 12 ms here and by 219 ms in
-the second.
+the second. A third session on current `main` did not reproduce the 20,000
+point lead: see [Re-run on main after #232](#re-run-on-main-after-232).
 
 | Points | Library  | p95 / p99 while animating (ms) | Long frames | Dropped frames | Worst frame (ms) | Main blocked (ms) | JS long frames |   Legs took (ms) |
 | ------ | -------- | -----------------------------: | ----------: | -------------: | ---------------: | ----------------: | -------------: | ---------------: |
@@ -369,6 +376,55 @@ library (react-native-maps' 20,000-point cluster mount: 252 and 441 ms), so
 read a single session's brackets as the floor of the uncertainty, not its
 size.
 
+### Re-run on main after #232
+
+One more session ran on the library source of `main` 8d4abc0, which adds
+#232 (clustering keeps only the grid cells around the screen), from commit
+fc455be of the benchmark branch: the same Release build settings, a new
+iPhone 18 Pro simulator on iOS 27.2, warm-up launches first, then the idle,
+plain and cluster suites in the order `better`, `rnmaps`, `better-bulk`. No
+memory launches. The idle suite again had no long frame. Medians, first /
+second / this session:
+
+| Metric                                  |      N | `better` 1st / 2nd / 3rd | `rnmaps` 1st / 2nd / 3rd | Lower in all three (by 5% or more) |
+| --------------------------------------- | -----: | -----------------------: | -----------------------: | ---------------------------------- |
+| Mount: JS render+commit of markers (ms) |  1,000 |          3.2 / 6.1 / 6.0 |       11.9 / 13.2 / 18.0 | better-maps                        |
+| Mount: JS render+commit of markers (ms) |  2,000 |       10.7 / 10.2 / 11.4 |       26.6 / 26.4 / 27.0 | better-maps                        |
+| Mount: settled (ms)                     |    100 |          111 / 110 / 112 |          219 / 235 / 256 | better-maps                        |
+| Mount: settled (ms)                     |  1,000 |       1268 / 1187 / 1224 |       1136 / 1178 / 1161 | neither                            |
+| Mount: settled (ms)                     |  2,000 |       1155 / 1444 / 1189 |       1284 / 1332 / 1334 | neither                            |
+| Mount: main blocked (ms)                |  1,000 |          300 / 238 / 250 |          170 / 221 / 170 | react-native-maps                  |
+| Mount: main blocked (ms)                |  2,000 |          467 / 467 / 486 |          334 / 333 / 323 | react-native-maps                  |
+| Camera: long frames                     |  1,000 |             11 / 11 / 13 |                6 / 7 / 8 | react-native-maps                  |
+| Camera: long frames                     |  2,000 |             14 / 15 / 15 |                7 / 9 / 9 | react-native-maps                  |
+| Camera: main blocked (ms)               |  1,000 |          233 / 227 / 295 |          103 / 167 / 205 | react-native-maps                  |
+| Camera: main blocked (ms)               |  2,000 |          394 / 441 / 540 |          233 / 318 / 271 | react-native-maps                  |
+| Updates: JS per update, p50 (ms)        |  1,000 |          2.9 / 3.8 / 3.8 |          6.4 / 8.6 / 8.5 | better-maps                        |
+| Updates: JS per update, p50 (ms)        |  2,000 |          4.8 / 5.5 / 5.2 |       12.9 / 13.0 / 13.9 | better-maps                        |
+| Updates: main blocked (ms)              |  1,000 |          212 / 206 / 217 |          136 / 200 / 189 | neither                            |
+| Updates: main blocked (ms)              |  2,000 |          747 / 782 / 694 |          585 / 593 / 393 | react-native-maps                  |
+| Clusters: JS, first commit (ms)         | 20,000 |       31.1 / 33.0 / 32.6 |       47.1 / 36.8 / 34.7 | better-maps                        |
+| Clusters: settled (ms)                  |  5,000 |          209 / 159 / 153 |          221 / 378 / 283 | better-maps                        |
+| Clusters: settled (ms)                  | 20,000 |          174 / 263 / 246 |          252 / 441 / 247 | neither: equal in the 3rd          |
+| Clusters: main blocked at mount (ms)    | 20,000 |            36 / 67 / 100 |            83 / 300 / 83 | neither: flipped in the 3rd        |
+| Clusters: camera long frames            |  5,000 |                5 / 7 / 5 |                5 / 5 / 5 | neither                            |
+| Clusters: camera long frames            | 20,000 |              10 / 12 / 8 |                4 / 6 / 3 | react-native-maps                  |
+| Clusters: camera main blocked (ms)      |  5,000 |          133 / 167 / 100 |           83 / 100 / 100 | neither: equal in the 3rd          |
+| Clusters: camera main blocked (ms)      | 20,000 |          205 / 241 / 200 |            83 / 270 / 83 | neither                            |
+
+Every plain-marker direction held. Three cluster rows that held in the first
+two sessions did not in the third: at 20,000 points better-maps settled no
+sooner (246 vs 247 ms) and blocked its main thread longer at the mount (100
+vs 83 ms), and at 5,000 points the camera path blocked both main threads for
+100 ms. better-maps' medians lie inside the per-run spread of the earlier
+sessions (settled 246 ms against 165–276, blocked 100 ms against 35–135);
+what moved most is react-native-maps, whose 20,000-point settle median
+(247 ms, runs 196–248) was below every earlier run (248–503). Main-thread
+time comes in steps of one 16.7 ms refresh, so 100 vs 83 ms is one refresh
+in a median of three. One session cannot tell noise from an effect of #232:
+the cluster numbers in this document need a full two-session re-measure on
+current `main` before they are quoted.
+
 ## Where better-maps is not faster
 
 Stated plainly, from the tables above, for differences that held in both
@@ -387,6 +443,9 @@ sessions unless noted:
 - **Camera moves over clusters** cost its main thread more: more long frames
   at 20,000 points, more time blocked at 5,000; while it draws many more,
   finer clusters and re-clusters during the move.
+- **Mounting 20,000 clustered points on current `main`** (one session, after
+  #232): settled no sooner than react-native-maps (246 vs 247 ms). See
+  [Re-run on main after #232](#re-run-on-main-after-232).
 - **Memory**: an empty map is about 9 MB heavier, a clustered one 6–15 MB, and
   except with 1,000–2,000 plain markers more stays allocated 2 s after an
   unmount.
@@ -467,7 +526,10 @@ Android needs a Google Maps API key, and its frame recorder is not written.
 With both libraries in one Android app, Gradle resolves
 `play-services-maps` 19.1.0 and `android-maps-utils` 3.10.0 (react-native-maps'
 versions; better-maps asks for 19.0.0 and 3.8.2), so an Android run would put
-better-maps on newer Google libraries than it ships with. The example app
-now depends on react-native-maps and react-native-clusterer and imports them
-at startup on every platform; its Android build with them has not been
-compiled.
+better-maps on newer Google libraries than it ships with.
+
+The example app depends on react-native-maps and react-native-clusterer for
+this benchmark only. `example/index.js` requires the benchmark code only when
+launch arguments or a bench link ask for it, so the example itself never
+loads either library, though both are linked natively. Its Android build with
+both compiles (Debug and Release, `arm64-v8a`) but has not run.

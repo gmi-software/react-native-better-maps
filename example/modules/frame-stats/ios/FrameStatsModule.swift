@@ -32,8 +32,10 @@ public final class FrameStatsModule: Module {
       return recorder.stop()
     }.runOnQueue(.main)
 
-    Function("memoryFootprint") { () -> Double in
-      Double(FrameRecorder.memoryFootprintBytes())
+    // Not `.map(Double.init)`: that picks `init(bitPattern:)`.
+    Function("memoryFootprint") { () -> Double? in
+      guard let bytes = FrameRecorder.memoryFootprintBytes() else { return nil }
+      return Double(bytes)
     }
 
     /// Writes a result file into `Documents/bench-results`, where the host
@@ -48,12 +50,23 @@ public final class FrameStatsModule: Module {
       return file.path
     }
 
-    AsyncFunction("visibleAnnotationViews") { () -> Int in
+    AsyncFunction("visibleAnnotationViews") { () -> [String: Any] in
       AnnotationCensus.visibleAnnotationViews()
     }.runOnQueue(.main)
 
     AsyncFunction("annotationCensus") { () -> [String: Any] in
       AnnotationCensus.take()
     }.runOnQueue(.main)
+
+    // A recording JS never stopped (a reload mid-window) would keep its
+    // display link, and its callbacks on the main thread, for the life of
+    // the process: the run loop holds the link until it is invalidated.
+    // `recorder` belongs to the main queue, like `start` and `stop`.
+    OnDestroy {
+      DispatchQueue.main.async {
+        _ = self.recorder?.stop()
+        self.recorder = nil
+      }
+    }
   }
 }

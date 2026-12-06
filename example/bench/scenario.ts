@@ -19,6 +19,7 @@ import {
   CLUSTER_CAMERA_PATH,
   CLUSTER_REGION,
   clusterCoordinates,
+  coordinateSquareSum,
   coordinateSum,
   movedCoordinates,
   PLAIN_CAMERA_PATH,
@@ -85,10 +86,29 @@ async function recordWindow<T>(
   const monitor = new JsFrameMonitor();
   await startFrameRecording();
   monitor.begin();
-  const startedAt = nativeNow();
-  const value = await work();
-  const frames = await stopFrameRecording();
-  return { window: { frames, js: monitor.end() }, startedAt, value };
+  try {
+    const startedAt = nativeNow();
+    const value = await work();
+    const frames = await stopFrameRecording();
+    return { window: { frames, js: monitor.end() }, startedAt, value };
+  } catch (error) {
+    // Both samplers would otherwise run on into every later window. The
+    // work's error is the one to report; a failed stop on top of it is not.
+    monitor.end();
+    await stopFrameRecording().catch(() => null);
+    throw error;
+  }
+}
+
+/** Whether MapKit holds the marker state `expected`. */
+function holds(census: MapCensus | null, expected: readonly BenchCoordinate[]) {
+  return (
+    census != null &&
+    Math.abs(census.coordinateSum - coordinateSum(expected)) < 1e-6 &&
+    // Squared coordinates near (52°, 21°) over up to 2,000 markers: rounding
+    // stays far below this, one moved group of 10 markers (about 2) far above.
+    Math.abs(census.coordinateSquareSum - coordinateSquareSum(expected)) < 1e-3
+  );
 }
 
 function resetEvents(events: MapEvents) {
@@ -171,7 +191,7 @@ async function runUpdates(
   let current = initial;
   const ticks: {
     setAt: number;
-    expectedSum: number;
+    coordinates: BenchCoordinate[];
     /** Validation runs: whether MapKit held this state when the next tick came. */
     appliedBeforeNext: boolean | null;
   }[] = [];
@@ -182,15 +202,15 @@ async function runUpdates(
       await sleepUntil(startedAt + tick * UPDATE_INTERVAL_MS);
       const previous = ticks[ticks.length - 1];
       if (validation && previous != null) {
-        const census = await firstMap();
-        previous.appliedBeforeNext =
-          census != null &&
-          Math.abs(census.coordinateSum - previous.expectedSum) < 1e-6;
+        previous.appliedBeforeNext = holds(
+          await firstMap(),
+          previous.coordinates,
+        );
       }
       current = movedCoordinates(current, tick);
       ticks.push({
         setAt: nativeNow(),
-        expectedSum: coordinateSum(current),
+        coordinates: current,
         appliedBeforeNext: null,
       });
       stage.update(current);
@@ -201,12 +221,13 @@ async function runUpdates(
   return {
     ...recorded.window,
     startedAt: recorded.startedAt,
-    ticks,
+    ticks: ticks.map(({ setAt, appliedBeforeNext }) => ({
+      setAt,
+      appliedBeforeNext,
+    })),
     markerCommits: [...stage.events.markerCommits],
     census,
-    finalStateApplied:
-      census != null &&
-      Math.abs(census.coordinateSum - coordinateSum(current)) < 1e-6,
+    finalStateApplied: holds(census, current),
   };
 }
 
@@ -249,10 +270,9 @@ async function runOnce(
     let nextCensus = nativeNow() + CENSUS_POLL_MS;
     while (nativeNow() < end - DRAW_POLL_MS) {
       await sleep(DRAW_POLL_MS);
-      drawPolls.push({
-        at: nativeNow(),
-        visible: await visibleAnnotationViews(),
-      });
+      // Stamped when the main thread counted, not when JS asked: a busy
+      // main thread takes the count late.
+      drawPolls.push(await visibleAnnotationViews());
       if (validation && nativeNow() >= nextCensus) {
         nextCensus = nativeNow() + CENSUS_POLL_MS;
         const census = await firstMap();
@@ -348,14 +368,15 @@ export async function runSuite(config: BenchConfig, stage: Stage) {
   }
 
   const result: {
-    schema: 1;
+    /** 2: draw polls are stamped when the main thread took the count. */
+    schema: 2;
     config: BenchConfig;
     platform: { os: string; version: string | number };
     idle: Awaited<ReturnType<typeof runIdle>> | null;
     runs: Awaited<ReturnType<typeof runOnce>>[];
     error: string | null;
   } = {
-    schema: 1,
+    schema: 2,
     config,
     platform: { os: Platform.OS, version: Platform.Version },
     idle: null,
@@ -378,8 +399,18 @@ export async function runSuite(config: BenchConfig, stage: Stage) {
     }
   } catch (error) {
     result.error = String(error);
-    await save();
     benchLog('ERROR', { message: String(error) });
+    try {
+      await save();
+    } catch (saveError) {
+      // The host waits for DONE or FATAL: without this it would wait for its
+      // timeout when the result cannot be written at all.
+      benchLog('FATAL', {
+        message: `${String(error)}; result not saved: ${String(saveError)}`,
+      });
+      stage.status('Failed');
+      return;
+    }
   }
   stage.status('Done');
   benchLog('DONE', { session: config.session, file });

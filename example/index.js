@@ -16,19 +16,32 @@ const launchConfig = readLaunchArgumentConfig();
 registerRootComponent(function Root() {
   const [benchConfig, setBenchConfig] = useState(launchConfig);
 
+  // Launch arguments win. Without them, a bench link starts the benchmark
+  // whether it opened the app or arrived while the example was showing; once
+  // the benchmark runs, later links are ignored.
+  const benchRunning = benchConfig != null;
   useEffect(() => {
-    if (launchConfig != null) {
+    if (benchRunning) {
       return;
     }
+    let active = true;
+    const open = (url) => {
+      const config = active ? readUrlConfig(url) : null;
+      if (config != null) {
+        setBenchConfig(config);
+      }
+    };
     Linking.getInitialURL()
-      .then((url) => {
-        const config = readUrlConfig(url);
-        if (config != null) {
-          setBenchConfig(config);
-        }
-      })
+      .then(open)
       .catch(() => {});
-  }, []);
+    const subscription = Linking.addEventListener('url', (event) =>
+      open(event.url),
+    );
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [benchRunning]);
 
   if (benchConfig != null) {
     const { BenchApp } = require('./bench/BenchApp');

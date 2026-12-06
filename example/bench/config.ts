@@ -86,12 +86,25 @@ function parseCount(value: RawValue, fallback: number): number {
     : fallback;
 }
 
-/** Builds a config from raw key-value pairs, or null when no library is named. */
+/**
+ * A session names the result file in `Documents/bench-results`, so it is one
+ * plain file name: no separators, and not `.` or `..`.
+ */
+const SESSION = /^(?!\.{1,2}$)[\w.-]+$/;
+
+/**
+ * Builds a config from raw key-value pairs, or null when no library is named
+ * or the session is not a plain file name.
+ */
 export function parseBenchConfig(
   read: (key: string) => RawValue,
 ): BenchConfig | null {
   const library = read('library');
   if (!LIBRARIES.includes(library as BenchLibrary)) {
+    return null;
+  }
+  const session = String(read('session') ?? `manual-${Date.now()}`);
+  if (!SESSION.test(session)) {
     return null;
   }
   const suiteValue = read('suite') ?? 'plain';
@@ -124,7 +137,7 @@ export function parseBenchConfig(
       read('mountWindowMs'),
       DEFAULT_MOUNT_WINDOW_MS[suite],
     ),
-    session: String(read('session') ?? `manual-${Date.now()}`),
+    session,
   };
 }
 

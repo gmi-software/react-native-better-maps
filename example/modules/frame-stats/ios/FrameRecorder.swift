@@ -61,8 +61,9 @@ final class FrameRecorder {
     ]
   }
 
-  /// `phys_footprint`: the number Xcode's memory gauge and jetsam use.
-  static func memoryFootprintBytes() -> UInt64 {
+  /// `phys_footprint`: the number Xcode's memory gauge and jetsam use; nil
+  /// when `task_info` fails.
+  static func memoryFootprintBytes() -> UInt64? {
     var info = task_vm_info_data_t()
     var count = mach_msg_type_number_t(
       MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size
@@ -72,7 +73,7 @@ final class FrameRecorder {
         task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
       }
     }
-    return result == KERN_SUCCESS ? info.phys_footprint : 0
+    return result == KERN_SUCCESS ? info.phys_footprint : nil
   }
 }
 
@@ -92,8 +93,9 @@ enum AnnotationCensus {
 
   /// Annotation views that are in a window, not hidden and not transparent,
   /// over every map: cheap enough to poll during a measured window (no
-  /// frame conversion, no class names).
-  static func visibleAnnotationViews() -> Int {
+  /// frame conversion, no class names). `atMs` is when the count was taken,
+  /// on the main thread, which can be well after JS asked for it.
+  static func visibleAnnotationViews() -> [String: Any] {
     var count = 0
     for scene in UIApplication.shared.connectedScenes {
       guard let windowScene = scene as? UIWindowScene else { continue }
@@ -101,7 +103,7 @@ enum AnnotationCensus {
         countVisible(in: window, into: &count)
       }
     }
-    return count
+    return ["visible": count, "atMs": CACurrentMediaTime() * 1000]
   }
 
   private static func countVisible(in view: UIView, into count: inout Int) {
@@ -149,10 +151,13 @@ enum AnnotationCensus {
       }
     }
 
-    // Sum of the coordinates of every non-cluster annotation, so JS can tell
-    // which marker state MapKit holds.
+    // Sums over the coordinates of every non-cluster annotation, so JS can
+    // tell which marker state MapKit holds. Two states can share the plain
+    // sum (the same number of markers moved by the same step); the sum of
+    // squares also depends on which markers moved.
     var pointAnnotations = 0
     var coordinateSum = 0.0
+    var coordinateSquareSum = 0.0
     for annotation in mapView.annotations {
       if annotation is MKUserLocation || annotation is MKClusterAnnotation
         || String(describing: type(of: annotation)).contains("Cluster")
@@ -160,7 +165,10 @@ enum AnnotationCensus {
         continue
       }
       pointAnnotations += 1
-      coordinateSum += annotation.coordinate.latitude + annotation.coordinate.longitude
+      let coordinate = annotation.coordinate
+      coordinateSum += coordinate.latitude + coordinate.longitude
+      coordinateSquareSum +=
+        coordinate.latitude * coordinate.latitude + coordinate.longitude * coordinate.longitude
     }
 
     let region = mapView.region
@@ -168,6 +176,7 @@ enum AnnotationCensus {
       "annotations": mapView.annotations.count,
       "pointAnnotations": pointAnnotations,
       "coordinateSum": coordinateSum,
+      "coordinateSquareSum": coordinateSquareSum,
       "annotationViews": views.count,
       "onScreen": onScreen,
       "clusterViewsOnScreen": clusterViews,

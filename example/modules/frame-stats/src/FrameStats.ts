@@ -16,9 +16,14 @@ export interface FrameRecording {
 /** What each `MKMapView` on screen holds and draws. */
 export interface MapCensus {
   annotations: number;
-  /** Non-cluster annotations, and the sum of their latitudes and longitudes. */
+  /**
+   * Non-cluster annotations, the sum of their latitudes and longitudes, and
+   * the sum of their squares, which also tells apart two states with the same
+   * plain sum.
+   */
   pointAnnotations: number;
   coordinateSum: number;
+  coordinateSquareSum: number;
   annotationViews: number;
   /** Annotation views that are visible and inside the map's bounds. */
   onScreen: number;
@@ -34,9 +39,9 @@ interface NativeFrameStats {
   now(): number;
   start(): Promise<number>;
   stop(): Promise<FrameRecording>;
-  memoryFootprint(): number;
+  memoryFootprint(): number | null;
   annotationCensus(): Promise<{ maps: MapCensus[] }>;
-  visibleAnnotationViews(): Promise<number>;
+  visibleAnnotationViews(): Promise<{ visible: number; atMs: number }>;
   writeResult(name: string, contents: string): Promise<string>;
 }
 
@@ -72,12 +77,27 @@ export function writeResultFile(
   return native?.writeResult(name, contents) ?? Promise.resolve(null);
 }
 
+/** A count of visible annotation views and when it was taken. */
+export interface VisibleSample {
+  /** -1 where unavailable. */
+  visible: number;
+  /**
+   * `now()` when the main thread counted, which can be well after JS asked
+   * for it while the main thread is busy.
+   */
+  at: number;
+}
+
 /**
  * Visible annotation views over every map, a count light enough to poll
- * inside a measured window; -1 where unavailable.
+ * inside a measured window.
  */
-export function visibleAnnotationViews(): Promise<number> {
-  return native?.visibleAnnotationViews() ?? Promise.resolve(-1);
+export async function visibleAnnotationViews(): Promise<VisibleSample> {
+  if (native == null) {
+    return { visible: -1, at: nativeNow() };
+  }
+  const sample = await native.visibleAnnotationViews();
+  return { visible: sample.visible, at: sample.atMs };
 }
 
 export async function annotationCensus(): Promise<MapCensus[] | null> {

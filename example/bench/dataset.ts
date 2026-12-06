@@ -193,3 +193,20 @@ export function coordinateSum(coordinates: readonly BenchCoordinate[]): number {
   }
   return sum;
 }
+
+/**
+ * Sum of the squared latitudes and longitudes. Two update states can share
+ * `coordinateSum` (after tick 8 groups 0-8 have moved north, after tick 10
+ * groups 1-9); this sum also depends on which markers moved.
+ */
+export function coordinateSquareSum(
+  coordinates: readonly BenchCoordinate[],
+): number {
+  let sum = 0;
+  for (const coordinate of coordinates) {
+    sum +=
+      coordinate.latitude * coordinate.latitude +
+      coordinate.longitude * coordinate.longitude;
+  }
+  return sum;
+}

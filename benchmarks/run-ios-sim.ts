@@ -205,17 +205,17 @@ if (unknown.length > 0) {
   );
   process.exit(2);
 }
-const sessionPart = /^[\w.-]+$/;
-for (const [name, value] of [
-  ['--suite', suite],
-  ['--tag', tag],
-] as const) {
-  if (value != null && !sessionPart.test(value)) {
-    console.error(
-      `${name} ${value}: only letters, digits, _, . and - can name a session`,
-    );
-    process.exit(2);
-  }
+// An unknown suite would run `plain` under the wrong name.
+const knownSuites = ['plain', 'cluster', 'idle', 'census'];
+if (!knownSuites.includes(suite)) {
+  console.error(`--suite ${suite}: not one of ${knownSuites.join(', ')}`);
+  process.exit(2);
+}
+if (tag != null && !/^[\w.-]+$/.test(tag)) {
+  console.error(
+    `--tag ${tag}: only letters, digits, _, . and - can name a session`,
+  );
+  process.exit(2);
 }
 
 mkdirSync(resultsDir, { recursive: true });

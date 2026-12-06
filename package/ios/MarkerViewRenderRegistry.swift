@@ -28,12 +28,24 @@ final class MarkerViewRenderRegistry {
     return versions
   }
 
-  /// Returns whether the setting changed; the caller then redraws every marker.
+  /// Returns whether the setting changed; the caller then removes its SDK
+  /// clusters and redraws them. JSX clusters are dropped here, and live markers
+  /// stay mounted.
   func setCustomClusters(_ enabled: Bool) -> Bool {
     guard customClusters != enabled else {
       return false
     }
     customClusters = enabled
+    let count = entries.count
+    entries = entries.filter { _, entry in
+      if case .cluster = entry.element {
+        return false
+      }
+      return true
+    }
+    if entries.count != count {
+      publish()
+    }
     return true
   }
 

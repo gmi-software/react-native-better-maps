@@ -411,7 +411,9 @@ final class MarkerRenderPipeline {
   /// The inputs of one refresh: what to show for a viewport, diffed against
   /// what is shown, and where to deliver the result.
   private struct RefreshParameters {
-    let displayedVersions: [String: Int]
+    /// Read when each request is made: the index build replays the latest
+    /// parameters, and an older snapshot misses what was applied since.
+    let displayedVersions: () -> [String: Int]
     let region: MKCoordinateRegion
     let viewSize: CGSize
     let apply: (MarkerRenderDiff) -> Void
@@ -427,6 +429,7 @@ final class MarkerRenderPipeline {
     let markers: [MarkerDescriptor]
     let datasetGeneration: Int
     let clustering: Bool
+    let displayedVersions: [String: Int]
     let parameters: RefreshParameters
   }
 
@@ -559,7 +562,7 @@ final class MarkerRenderPipeline {
   }
 
   func reapply(
-    displayedVersions: [String: Int],
+    displayedVersions: @escaping () -> [String: Int],
     region: MKCoordinateRegion,
     viewSize: CGSize,
     apply: @escaping (MarkerRenderDiff) -> Void
@@ -578,15 +581,16 @@ final class MarkerRenderPipeline {
       refreshGeneration += 1
       refreshInbox.discardPending()
       latestRefreshParameters = parameters
-      apply(Self.computeDiff(
-        target: allMarkerDescriptors.map { .single($0) },
-        displayed: displayedVersions
-      ))
+      apply(
+        Self.computeDiff(
+          target: allMarkerDescriptors.map { .single($0) },
+          displayed: displayedVersions()
+        ))
     }
   }
 
   func scheduleViewportRefresh(
-    displayedVersions: [String: Int],
+    displayedVersions: @escaping () -> [String: Int],
     region: MKCoordinateRegion,
     viewSize: CGSize,
     immediate: Bool = false,
@@ -620,7 +624,7 @@ final class MarkerRenderPipeline {
   }
 
   func refreshNow(
-    displayedVersions: [String: Int],
+    displayedVersions: @escaping () -> [String: Int],
     region: MKCoordinateRegion,
     viewSize: CGSize,
     apply: @escaping (MarkerRenderDiff) -> Void
@@ -652,6 +656,7 @@ final class MarkerRenderPipeline {
       markers: allMarkerDescriptors,
       datasetGeneration: datasetGeneration,
       clustering: clusteringEnabled,
+      displayedVersions: parameters.displayedVersions(),
       parameters: parameters
     )
     guard refreshInbox.post(request) else {
@@ -741,7 +746,7 @@ final class MarkerRenderPipeline {
         region: parameters.region
       )
       let kept = MarkerViewportFilter.keptMarkers(
-        displayedKeys: parameters.displayedVersions.keys,
+        displayedKeys: request.displayedVersions.keys,
         shown: shown,
         region: parameters.region,
         markersByKey: { keyLookup.markers(of: request.datasetGeneration, from: request.markers) }
@@ -749,7 +754,7 @@ final class MarkerRenderPipeline {
       elements = (shown + kept).map { .single($0) }
     }
 
-    return computeDiff(target: elements, displayed: parameters.displayedVersions)
+    return computeDiff(target: elements, displayed: request.displayedVersions)
   }
 
   private static func computeDiff(

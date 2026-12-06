@@ -192,6 +192,32 @@ function waitForDone(session: string): {
   return { done, stop: () => stream.kill() };
 }
 
+// What the app would not start (example/bench/config.ts): an unknown library,
+// or a session that is not a plain file name. It opens the example instead,
+// which would leave this script waiting for its timeout.
+const knownLibraries = ['better', 'better-bulk', 'rnmaps'];
+const unknown = libraries.filter(
+  (library) => !knownLibraries.includes(library),
+);
+if (unknown.length > 0) {
+  console.error(
+    `--libraries ${unknown.join(',')}: not one of ${knownLibraries.join(', ')}`,
+  );
+  process.exit(2);
+}
+const sessionPart = /^[\w.-]+$/;
+for (const [name, value] of [
+  ['--suite', suite],
+  ['--tag', tag],
+] as const) {
+  if (value != null && !sessionPart.test(value)) {
+    console.error(
+      `${name} ${value}: only letters, digits, _, . and - can name a session`,
+    );
+    process.exit(2);
+  }
+}
+
 mkdirSync(resultsDir, { recursive: true });
 const host = hostInfo();
 console.log(

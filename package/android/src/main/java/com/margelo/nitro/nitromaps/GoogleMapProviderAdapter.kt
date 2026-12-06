@@ -14,7 +14,6 @@ import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.MapView
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MapStyleOptions
 import com.margelo.nitro.core.Promise
 
@@ -418,19 +417,13 @@ class GoogleMapProviderAdapter(
     if (skipped > 0) {
       Log.w(NITRO_MAPS_LOG_TAG, "fitToCoordinates skipped $skipped coordinate(s) outside the world.")
     }
-    if (validCoordinates.isEmpty()) {
-      return Promise.resolved(Unit)
-    }
+    val bounds =
+      smallestBounds(validCoordinates.map { LatLng(it.latitude, it.longitude) })
+        ?: return Promise.resolved(Unit)
 
     // `newLatLngBounds` throws on a map that has no size yet, so the camera update
     // waits for the first layout pass -- and so does the promise.
     return promiseMoveWhenLaidOut { map, onEnd ->
-      val builder = LatLngBounds.Builder()
-      for (coordinate in validCoordinates) {
-        builder.include(LatLng(coordinate.latitude, coordinate.longitude))
-      }
-      val bounds = builder.build()
-
       // Converting the insets needs the size the map was laid out with.
       val target =
         bounds.expandedForEdgePadding(

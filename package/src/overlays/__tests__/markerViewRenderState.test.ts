@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import type { NativeMarkerViewRenderState } from '../../native/specs/MapView.nitro';
+import { smallestLongitudeArc, wrapLongitude } from '../../region/longitudeArc';
+import type { Coordinate } from '../../types/coordinate';
 import {
   clusterMemberCoordinates,
-  clusterZoomCorners,
+  clusterZoomCoordinates,
   markerViewRenderStatesEqual,
 } from '../markerViewRenderState';
 
@@ -70,38 +72,81 @@ describe('clusterMemberCoordinates', () => {
   });
 });
 
-describe('clusterZoomCorners', () => {
+describe('clusterZoomCoordinates', () => {
+  const longitudes = (coordinates: Coordinate[] | null) =>
+    (coordinates ?? []).map(({ longitude }) => longitude);
+
   test("pads the members' spread by 1.6 on each axis around their centre", () => {
-    const corners = clusterZoomCorners([
+    const fit = clusterZoomCoordinates([
       { latitude: 52, longitude: 21 },
       { latitude: 52.1, longitude: 21.2 },
     ]);
-    expect(corners?.[0].latitude).toBeCloseTo(51.97, 10);
-    expect(corners?.[1].latitude).toBeCloseTo(52.13, 10);
-    expect(corners?.[0].longitude).toBeCloseTo(20.94, 10);
-    expect(corners?.[1].longitude).toBeCloseTo(21.26, 10);
+    expect(fit).toHaveLength(2);
+    expect(fit?.[0]?.latitude).toBeCloseTo(51.97, 10);
+    expect(fit?.[1]?.latitude).toBeCloseTo(52.13, 10);
+    expect(fit?.[0]?.longitude).toBeCloseTo(20.94, 10);
+    expect(fit?.[1]?.longitude).toBeCloseTo(21.26, 10);
   });
 
   test('members stacked on one coordinate still frame about a kilometre', () => {
-    const corners = clusterZoomCorners([
+    const fit = clusterZoomCoordinates([
       { latitude: 52, longitude: 21 },
       { latitude: 52, longitude: 21 },
     ]);
-    expect(corners?.[0].latitude).toBeCloseTo(51.995, 10);
-    expect(corners?.[1].latitude).toBeCloseTo(52.005, 10);
-    expect(corners?.[0].longitude).toBeCloseTo(20.995, 10);
-    expect(corners?.[1].longitude).toBeCloseTo(21.005, 10);
+    expect(fit?.[0]?.latitude).toBeCloseTo(51.995, 10);
+    expect(fit?.[1]?.latitude).toBeCloseTo(52.005, 10);
+    expect(fit?.[0]?.longitude).toBeCloseTo(20.995, 10);
+    expect(fit?.[1]?.longitude).toBeCloseTo(21.005, 10);
+  });
+
+  test('frames the 0.3 degrees around members on both sides of the antimeridian', () => {
+    const fit = clusterZoomCoordinates([
+      { latitude: -17, longitude: 179.9 },
+      { latitude: -17.1, longitude: -179.9 },
+    ]);
+    const arc = smallestLongitudeArc(longitudes(fit));
+    expect(arc?.west).toBeCloseTo(179.84, 10);
+    expect(arc?.span).toBeCloseTo(0.32, 10);
   });
 
   test('stays inside the world, which fitToCoordinates requires', () => {
-    const corners = clusterZoomCorners([
+    const fit = clusterZoomCoordinates([
       { latitude: 89.99, longitude: 179.99 },
       { latitude: 89.999, longitude: 179.999 },
     ]);
-    expect(corners?.[1]).toEqual({ latitude: 90, longitude: 180 });
+    for (const { latitude, longitude } of fit ?? []) {
+      expect(Math.abs(latitude)).toBeLessThanOrEqual(90);
+      expect(Math.abs(longitude)).toBeLessThanOrEqual(180);
+    }
+    expect(fit?.at(-1)?.latitude).toBe(90);
+  });
+
+  // The native fit reads its points by the smallest arc through them, so the
+  // points have to sit close enough together to leave the padded arc the
+  // smallest one.
+  test.each([
+    ['0.2 degrees', [0, 0.2], 0.32],
+    ['120 degrees', [-60, 60], 192],
+    ['120 degrees across the antimeridian', [120, -120], 192],
+    ['200 degrees', [-100, 0, 100], 320],
+    [
+      '340 degrees',
+      Array.from({ length: 18 }, (_, index) => -170 + 20 * index),
+      340,
+    ],
+  ])('fits members spread over %s as one arc', (_, members, span) => {
+    const fit = clusterZoomCoordinates(
+      members.map((longitude) => ({ latitude: 0, longitude })),
+    );
+    const membersArc = smallestLongitudeArc(members);
+    const arc = smallestLongitudeArc(longitudes(fit));
+    expect(arc?.span).toBeCloseTo(span, 10);
+    const centre = (arc: { west: number; span: number }) =>
+      wrapLongitude(arc.west + arc.span / 2);
+    expect(centre(arc!)).toBeCloseTo(centre(membersArc!), 10);
   });
 
   test('a cluster whose members are gone fits nothing', () => {
-    expect(clusterZoomCorners([])).toBeNull();
+    expect(clusterZoomCoordinates([])).toBeNull();
   });
 });

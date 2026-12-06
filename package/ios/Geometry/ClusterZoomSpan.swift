@@ -14,4 +14,10 @@ enum ClusterZoomSpan {
   static func delta(min: Double, max: Double) -> Double {
     Swift.max((max - min) * paddingFactor, minimumDelta)
   }
+
+  /// The centre between longitudes measured without wrapping, so `max` may lie
+  /// past 180 for a cluster across the antimeridian.
+  static func centerLongitude(min: Double, max: Double) -> Double {
+    LongitudeArc.wrapped((min + max) / 2)
+  }
 }

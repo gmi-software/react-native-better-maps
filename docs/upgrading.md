@@ -32,6 +32,14 @@ item against your app. Items without a migration step need no change.
   moves the map either. **Migration:** to move back to the same region, call
   `animateToRegion` or `fitToCoordinates` on the ref.
   ([#67](https://github.com/gmi-software/react-native-better-maps/pull/67))
+- **`fitToCoordinates` takes the short way round the world on Apple Maps.**
+  Points on both sides of the antimeridian, such as 179.9° and -179.9°, used
+  to frame the 359.8° between them; they now frame the 0.2° strip across it,
+  as Google Maps already did. Points that are closer the other way round, such
+  as New York and Tokyo, are framed across the Pacific. Google Maps used to
+  grow the bounds one point at a time, so a few orderings of three or more
+  widely spread points came out wider than needed; they no longer do.
+  ([#228](https://github.com/gmi-software/react-native-better-maps/issues/228))
 
 ## Region events
 

@@ -2,6 +2,7 @@ import type {
   NativeMarkerViewCluster,
   NativeMarkerViewRenderState,
 } from '../native/specs/MapView.nitro';
+import { smallestLongitudeArc, wrapLongitude } from '../region/longitudeArc';
 import type { Coordinate } from '../types/coordinate';
 
 function stringListsEqual(left: string[], right: string[]): boolean {
@@ -88,44 +89,68 @@ function clusterZoomDelta(spread: number): number {
   );
 }
 
-function clamp(value: number, limit: number): number {
-  return Math.min(Math.max(value, -limit), limit);
+/**
+ * Past this many degrees of longitude a fit shows the whole world on any
+ * screen, so padding stops there. It also keeps the points that describe the
+ * arc down to a handful.
+ */
+const CLUSTER_ZOOM_MAXIMUM_PADDED_LONGITUDE_DELTA = 320;
+
+function clampLatitude(latitude: number): number {
+  return Math.min(Math.max(latitude, -90), 90);
 }
 
 /**
- * The two corners of the area a cluster press fits: the members' bounds around
- * the same centre, each axis scaled by 1.6 and at least 0.01 degrees wide. A
- * press on a default cluster badge frames the cluster the same way natively
+ * The points a cluster press fits: the members' bounds around the same
+ * centre, each axis scaled by 1.6 and at least 0.01 degrees wide. A press on a
+ * default cluster badge frames the cluster the same way natively
  * (`ClusterZoomSpan` on iOS, `LatLngBounds+ClusterZoom.kt` on Android).
+ *
+ * Longitudes are read by the smallest arc through them, here and in the
+ * native `fitToCoordinates`, so a cluster on both sides of the antimeridian
+ * frames the strip around it. Two corners can only describe an arc under 180
+ * degrees that way, so a wider one gets points along it, each step shorter
+ * than the gap the arc leaves.
  */
-export function clusterZoomCorners(
+export function clusterZoomCoordinates(
   coordinates: readonly Coordinate[],
-): [Coordinate, Coordinate] | null {
-  if (coordinates.length === 0) {
+): Coordinate[] | null {
+  const members = smallestLongitudeArc(
+    coordinates.map(({ longitude }) => longitude),
+  );
+  if (members == null) {
     return null;
   }
   let minLatitude = Infinity;
   let maxLatitude = -Infinity;
-  let minLongitude = Infinity;
-  let maxLongitude = -Infinity;
-  for (const { latitude, longitude } of coordinates) {
+  for (const { latitude } of coordinates) {
     minLatitude = Math.min(minLatitude, latitude);
     maxLatitude = Math.max(maxLatitude, latitude);
-    minLongitude = Math.min(minLongitude, longitude);
-    maxLongitude = Math.max(maxLongitude, longitude);
   }
   const centerLatitude = (minLatitude + maxLatitude) / 2;
-  const centerLongitude = (minLongitude + maxLongitude) / 2;
   const halfLatitude = clusterZoomDelta(maxLatitude - minLatitude) / 2;
-  const halfLongitude = clusterZoomDelta(maxLongitude - minLongitude) / 2;
-  return [
-    {
-      latitude: clamp(centerLatitude - halfLatitude, 90),
-      longitude: clamp(centerLongitude - halfLongitude, 180),
-    },
-    {
-      latitude: clamp(centerLatitude + halfLatitude, 90),
-      longitude: clamp(centerLongitude + halfLongitude, 180),
-    },
-  ];
+  const longitudeDelta = Math.max(
+    members.span,
+    Math.min(
+      clusterZoomDelta(members.span),
+      CLUSTER_ZOOM_MAXIMUM_PADDED_LONGITUDE_DELTA,
+    ),
+  );
+  const west = members.west + members.span / 2 - longitudeDelta / 2;
+  const steps = Math.floor(longitudeDelta / (360 - longitudeDelta)) + 1;
+
+  const points: Coordinate[] = [];
+  for (let step = 0; step <= steps; step += 1) {
+    const latitude =
+      step === 0
+        ? centerLatitude - halfLatitude
+        : step === steps
+          ? centerLatitude + halfLatitude
+          : centerLatitude;
+    points.push({
+      latitude: clampLatitude(latitude),
+      longitude: wrapLongitude(west + (longitudeDelta * step) / steps),
+    });
+  }
+  return points;
 }

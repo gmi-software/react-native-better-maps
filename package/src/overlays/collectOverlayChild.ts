@@ -1,4 +1,4 @@
-import { Children, isValidElement } from 'react';
+import { Children, Fragment, isValidElement } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import type { GeojsonProps } from '../types/geojson';
 import type {
@@ -202,20 +202,71 @@ function idProp(child: ReactElement): string | undefined {
   return (child.props as { id?: string }).id;
 }
 
+function elementName(child: ReactElement): string {
+  if (typeof child.type === 'string') {
+    return child.type;
+  }
+  return typeName(child.type) || 'anonymous';
+}
+
+// `memo` and `forwardRef` wrap the component; their own object has no name.
+function typeName(type: unknown, depth = 0): string | undefined {
+  if (
+    depth > 5 ||
+    (typeof type !== 'function' && (typeof type !== 'object' || type == null))
+  ) {
+    return undefined;
+  }
+  const named = type as {
+    displayName?: string;
+    name?: string;
+    type?: unknown;
+    render?: unknown;
+  };
+  return (
+    named.displayName ||
+    named.name ||
+    typeName(named.type, depth + 1) ||
+    typeName(named.render, depth + 1)
+  );
+}
+
+// `Children.forEach` does not descend into Fragments, so walk them here.
+function forEachChildElement(
+  children: ReactNode,
+  visit: (child: ReactElement) => void,
+): void {
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) {
+      return;
+    }
+    if (child.type === Fragment) {
+      forEachChildElement(
+        (child.props as { children?: ReactNode }).children,
+        visit,
+      );
+      return;
+    }
+    visit(child);
+  });
+}
+
 export function collectOverlayChildren(
   children: ReactNode,
   dependencies: OverlayCollectorDependencies,
 ): OverlayCollectorState {
   const overlays: [ReactElement, OverlayCollector][] = [];
-  Children.forEach(children, (child) => {
-    if (!isValidElement(child)) {
-      return;
-    }
-
+  forEachChildElement(children, (child) => {
     const collector = findOverlayCollector(child);
     if (collector != null) {
       overlays.push([child, collector]);
+      return;
     }
+    // Children are not rendered, so anything that is not an overlay element
+    // (including wrapper components) is dropped; say so in development.
+    warnOverlay(
+      `<${elementName(child)}> child ignored: only Marker, Polyline, Polygon, Circle and Geojson are collected from MapView children; wrapper components are not rendered`,
+    );
   });
 
   const state = createOverlayCollectorState();

@@ -321,12 +321,17 @@ final class GoogleMapProviderAdapter: NSObject, MapProviderAdapter {
     animated: Bool?
   ) throws -> Promise<Void> {
     let validCoordinates = coordinates.filter { $0.isValid }
-    guard !validCoordinates.isEmpty else {
+    guard let arc = LongitudeArc.smallest(containing: validCoordinates.map(\.longitude)) else {
       return Promise.resolved()
     }
 
+    // `includingCoordinate` grows the bounds the shorter way round, one point at a
+    // time, so taken from west to east the points end up spanning exactly `arc`.
+    // In any other order the bounds can come out wider.
     var bounds = GMSCoordinateBounds()
-    for coordinate in validCoordinates {
+    for coordinate in validCoordinates.sorted(by: {
+      arc.offset(of: $0.longitude) < arc.offset(of: $1.longitude)
+    }) {
       bounds = bounds.includingCoordinate(coordinate.toCLLocationCoordinate2D())
     }
     let edgePadding = padding?.toUIEdgeInsets() ?? .zero

@@ -98,17 +98,6 @@ enum MarkerClusterEngine {
     return normalized
   }
 
-  private static func wrapTo180(_ lon: Double) -> Double {
-    var wrapped = lon
-    while wrapped > 180 {
-      wrapped -= 360
-    }
-    while wrapped < -180 {
-      wrapped += 360
-    }
-    return wrapped
-  }
-
   /// Approximate badge radius (points) per count — mirrors the annotation views
   /// so the overlap test matches what is actually drawn.
   private static func badgeRadius(for count: Int) -> Double {
@@ -280,8 +269,8 @@ enum MarkerClusterEngine {
             region: expandedRegion(
               minLat: bucket.minLat,
               maxLat: bucket.maxLat,
-              minLon: wrapTo180(bucket.minLon),
-              maxLon: wrapTo180(bucket.maxLon)
+              minLon: bucket.minLon,
+              maxLon: bucket.maxLon
             )
           ))
       }
@@ -370,6 +359,8 @@ enum MarkerClusterEngine {
 
   /// Region that snugly contains a cluster's members, padded so a tap-to-zoom
   /// reveals them with breathing room (and never zooms in absurdly far).
+  /// Longitudes come unwrapped, so a cluster across the antimeridian keeps its
+  /// width.
   private static func expandedRegion(
     minLat: Double,
     maxLat: Double,
@@ -378,7 +369,7 @@ enum MarkerClusterEngine {
   ) -> MKCoordinateRegion {
     let center = CLLocationCoordinate2D(
       latitude: (minLat + maxLat) / 2,
-      longitude: (minLon + maxLon) / 2
+      longitude: ClusterZoomSpan.centerLongitude(min: minLon, max: maxLon)
     )
     let span = MKCoordinateSpan(
       latitudeDelta: ClusterZoomSpan.delta(min: minLat, max: maxLat),

@@ -5,6 +5,8 @@
 struct ShapeRenderVersion: Equatable {
   let geometry: Int
   let style: Int
+  // Keep this exact value too: zIndex can change while the style hash collides.
+  var zIndex: Double? = nil
 }
 
 /// A shape to add to the map, or a shown one to update.
@@ -74,7 +76,7 @@ func computeShapeRenderDiff<Descriptor>(
           descriptor: descriptor,
           version: nextVersion,
           geometryChanged: shown.geometry != nextVersion.geometry,
-          styleChanged: shown.style != nextVersion.style
+          styleChanged: shown.style != nextVersion.style || shown.zIndex != nextVersion.zIndex
         )
       )
     }

@@ -50,6 +50,7 @@ internal fun circleDescriptor(
   fillColor: String? = "#34C75933",
   strokeColor: String? = "#34C759",
   strokeWidth: Double? = 2.0,
+  zIndex: Double? = null,
   tappable: Boolean? = true,
 ) = CircleDescriptor(
   id = id,
@@ -58,5 +59,6 @@ internal fun circleDescriptor(
   fillColor = fillColor,
   strokeColor = strokeColor,
   strokeWidth = strokeWidth,
+  zIndex = zIndex,
   tappable = tappable,
 )

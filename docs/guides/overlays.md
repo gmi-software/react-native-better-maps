@@ -59,7 +59,7 @@ A tap on a shape that is not tappable passes through to the map and fires `onPre
 
 ## Shape order and polygon holes
 
-`Polyline`, `Polygon` and `Circle` accept `zIndex`. On Google Maps it controls
+`Polyline` and `Polygon` accept `zIndex`. On Google Maps it controls
 the order among shapes; it does not draw a shape above markers. Apple MapKit
 does not expose shape z-order, so `zIndex` has no effect there.
 

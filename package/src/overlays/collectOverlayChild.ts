@@ -130,6 +130,13 @@ const overlayCollectors: OverlayCollector[] = [
         warnOverlay(`polygon "${id}" skipped: invalid coordinates`);
         return;
       }
+      if (
+        props.holes != null &&
+        !props.holes.every((hole) => isValidCoordinateList(hole, 3))
+      ) {
+        warnOverlay(`polygon "${id}" skipped: invalid holes`);
+        return;
+      }
 
       state.polygons.push({
         id,

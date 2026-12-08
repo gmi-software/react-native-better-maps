@@ -94,6 +94,23 @@ describe('collectOverlayChildren', () => {
     expect(state.polylines[0]?.zIndex).toBe(6);
   });
 
+  test('skips a polygon whose hole is not a drawable ring', () => {
+    const twoPointHole = [
+      { latitude: 52.2, longitude: 21.0 },
+      { latitude: 52.21, longitude: 21.0 },
+    ];
+    const state = collect([
+      createElement(Polygon, {
+        id: 'holed',
+        coordinates: AREA,
+        holes: [twoPointHole],
+      }),
+      createElement(Polygon, { id: 'plain', coordinates: AREA }),
+    ]);
+
+    expect(ids(state.polygons)).toEqual(['plain']);
+  });
+
   test('ignores children that are not overlays', () => {
     const state = collect([
       'text',

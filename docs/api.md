@@ -252,14 +252,15 @@ entry, is skipped with a development warning. See
 | `id`          | `string`       | React `key`, then position          | Unique among the map's polylines                                                           |
 | `strokeColor` | `string`       | iOS: system blue; Android: black    |                                                                                            |
 | `strokeWidth` | `number`       | `4`                                 | See [Stroke width on Android](#stroke-width-on-android)                                    |
+| `zIndex`      | `number`       | —                                   | Google providers only; Apple MapKit ignores it. See [Shape order and polygon holes](guides/overlays.md#shape-order-and-polygon-holes) |
 | `tappable`    | `boolean`      | `true` with `onPress`, else `false` | Not tappable: taps pass through to `MapView`'s `onPress`                                   |
 | `onPress`     | `() => void`   |                                     | `MapView`'s `onPolylinePress` fires too                                                    |
 
 ### Bulk polylines
 
 An entry of the `polylines` prop has the `Polyline` props above, with these
-differences: `id` is required, `zIndex` (drawing order) is added, `tappable`
-defaults to `false`, and there is no `onPress`. Its type,
+differences: `id` is required, `tappable` defaults to `false`, and there is no
+`onPress`. Its type,
 `PolylineDescriptor`, is not exported.
 
 ## `Polygon` props
@@ -267,18 +268,19 @@ defaults to `false`, and there is no `onPress`. Its type,
 | Prop          | Type           | Default                                               |                                                                                          |
 | ------------- | -------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `coordinates` | `Coordinate[]` | required                                              | The boundary: at least 3 points, all valid; otherwise skipped with a development warning |
+| `holes`       | `Coordinate[][]` | —                                                   | Unfilled interior rings, one `Coordinate[]` per hole. See [Shape order and polygon holes](guides/overlays.md#shape-order-and-polygon-holes) |
 | `id`          | `string`       | React `key`, then position                            | Unique among the map's polygons                                                          |
 | `fillColor`   | `string`       | iOS: system blue at 20% opacity; Android: transparent |                                                                                          |
 | `strokeColor` | `string`       | iOS: system blue; Android: black                      |                                                                                          |
 | `strokeWidth` | `number`       | `2`                                                   | See [Stroke width on Android](#stroke-width-on-android)                                  |
+| `zIndex`      | `number`       | —                                                     | Google providers only; Apple MapKit ignores it. See [Shape order and polygon holes](guides/overlays.md#shape-order-and-polygon-holes) |
 | `tappable`    | `boolean`      | `true` with `onPress`, else `false`                   | Not tappable: taps pass through to `MapView`'s `onPress`                                 |
 | `onPress`     | `() => void`   |                                                       | `MapView`'s `onPolygonPress` fires too                                                   |
 
 ### Bulk polygons
 
 An entry of the `polygons` prop has the `Polygon` props above, with these
-differences: `id` is required, `holes?: Coordinate[][]` (unfilled interior
-rings) and `zIndex` are added, `tappable` defaults to `false`, and there is no
+differences: `id` is required, `tappable` defaults to `false`, and there is no
 `onPress`. Its type, `PolygonDescriptor`, is not exported.
 
 ## `Circle` props

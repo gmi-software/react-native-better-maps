@@ -109,6 +109,7 @@ const overlayCollectors: OverlayCollector[] = [
         coordinates: props.coordinates,
         strokeColor: props.strokeColor ?? undefined,
         strokeWidth: props.strokeWidth ?? undefined,
+        zIndex: props.zIndex ?? undefined,
         tappable: tappableFromPress(props.onPress, props.tappable),
       });
       state.registry.set(overlayCallbackKey(OverlayType.Polyline, id), {
@@ -129,13 +130,29 @@ const overlayCollectors: OverlayCollector[] = [
         warnOverlay(`polygon "${id}" skipped: invalid coordinates`);
         return;
       }
+      // `Array.from` turns sparse holes into `undefined` so they are rejected;
+      // `.every` alone would skip them.
+      if (
+        props.holes != null &&
+        !(
+          Array.isArray(props.holes) &&
+          Array.from(props.holes).every((hole) =>
+            isValidCoordinateList(hole, 3),
+          )
+        )
+      ) {
+        warnOverlay(`polygon "${id}" skipped: invalid holes`);
+        return;
+      }
 
       state.polygons.push({
         id,
         coordinates: props.coordinates,
+        holes: props.holes ?? undefined,
         fillColor: props.fillColor ?? undefined,
         strokeColor: props.strokeColor ?? undefined,
         strokeWidth: props.strokeWidth ?? undefined,
+        zIndex: props.zIndex ?? undefined,
         tappable: tappableFromPress(props.onPress, props.tappable),
       });
       state.registry.set(overlayCallbackKey(OverlayType.Polygon, id), {

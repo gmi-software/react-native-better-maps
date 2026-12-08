@@ -123,10 +123,12 @@ describe('collectOverlayChildren', () => {
       coordinates: AREA,
       holes: ring as unknown as Coordinate[][],
     });
+    const sparseHoles = new Array<Coordinate[]>(2);
+    sparseHoles[1] = ring;
     const sparse = createElement(Polygon, {
       id: 'sparse',
       coordinates: AREA,
-      holes: [, ring] as Coordinate[][],
+      holes: sparseHoles,
     });
     const state = collect([
       notArray,

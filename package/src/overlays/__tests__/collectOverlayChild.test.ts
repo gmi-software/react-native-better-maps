@@ -5,6 +5,7 @@ import { Geojson } from '../../components/Geojson';
 import { Marker } from '../../components/Marker';
 import { Polygon } from '../../components/Polygon';
 import { Polyline } from '../../components/Polyline';
+import type { Coordinate } from '../../types/coordinate';
 import type { GeojsonFeatureCollection } from '../../types/geojson';
 import { OverlayType, overlayCallbackKey } from '../overlayType';
 
@@ -105,6 +106,31 @@ describe('collectOverlayChildren', () => {
         coordinates: AREA,
         holes: [twoPointHole],
       }),
+      createElement(Polygon, { id: 'plain', coordinates: AREA }),
+    ]);
+
+    expect(ids(state.polygons)).toEqual(['plain']);
+  });
+
+  test('skips a polygon whose holes are not an array of rings', () => {
+    const ring = [
+      { latitude: 52.2, longitude: 21.0 },
+      { latitude: 52.21, longitude: 21.0 },
+      { latitude: 52.21, longitude: 21.01 },
+    ];
+    const notArray = createElement(Polygon, {
+      id: 'not-array',
+      coordinates: AREA,
+      holes: ring as unknown as Coordinate[][],
+    });
+    const sparse = createElement(Polygon, {
+      id: 'sparse',
+      coordinates: AREA,
+      holes: [, ring] as Coordinate[][],
+    });
+    const state = collect([
+      notArray,
+      sparse,
       createElement(Polygon, { id: 'plain', coordinates: AREA }),
     ]);
 

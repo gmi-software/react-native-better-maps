@@ -130,9 +130,16 @@ const overlayCollectors: OverlayCollector[] = [
         warnOverlay(`polygon "${id}" skipped: invalid coordinates`);
         return;
       }
+      // `Array.from` turns sparse holes into `undefined` so they are rejected;
+      // `.every` alone would skip them.
       if (
         props.holes != null &&
-        !props.holes.every((hole) => isValidCoordinateList(hole, 3))
+        !(
+          Array.isArray(props.holes) &&
+          Array.from(props.holes).every((hole) =>
+            isValidCoordinateList(hole, 3),
+          )
+        )
       ) {
         warnOverlay(`polygon "${id}" skipped: invalid holes`);
         return;

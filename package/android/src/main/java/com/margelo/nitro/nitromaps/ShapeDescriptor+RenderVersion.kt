@@ -35,16 +35,19 @@ internal fun PolylineDescriptor.renderVersion(): ShapeRenderVersion =
   ShapeRenderVersion(
     geometry = coordinates.geometrySignature(),
     style = renderSignature(strokeColor, strokeWidth, zIndex, tappable),
+    zIndex = zIndex,
   )
 
 internal fun PolygonDescriptor.renderVersion(): ShapeRenderVersion =
   ShapeRenderVersion(
     geometry = 1099511628211L * coordinates.geometrySignature() + holes.holesSignature(),
     style = renderSignature(fillColor, strokeColor, strokeWidth, zIndex, tappable),
+    zIndex = zIndex,
   )
 
 internal fun CircleDescriptor.renderVersion(): ShapeRenderVersion =
   ShapeRenderVersion(
     geometry = renderSignature(center.latitude, center.longitude, radius),
-    style = renderSignature(fillColor, strokeColor, strokeWidth, tappable),
+    style = renderSignature(fillColor, strokeColor, strokeWidth, zIndex, tappable),
+    zIndex = zIndex,
   )

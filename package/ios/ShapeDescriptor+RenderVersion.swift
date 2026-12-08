@@ -73,6 +73,7 @@ extension CircleDescriptor {
     hasher.combine(fillColor)
     hasher.combine(strokeColor)
     hasher.combine(strokeWidth)
+    hasher.combine(zIndex)
     hasher.combine(tappable)
     return hasher.finalize()
   }
@@ -80,18 +81,18 @@ extension CircleDescriptor {
 
 extension PolylineDescriptor {
   func renderVersion() -> ShapeRenderVersion {
-    ShapeRenderVersion(geometry: geometryVersion(), style: styleVersion())
+    ShapeRenderVersion(geometry: geometryVersion(), style: styleVersion(), zIndex: zIndex)
   }
 }
 
 extension PolygonDescriptor {
   func renderVersion() -> ShapeRenderVersion {
-    ShapeRenderVersion(geometry: geometryVersion(), style: styleVersion())
+    ShapeRenderVersion(geometry: geometryVersion(), style: styleVersion(), zIndex: zIndex)
   }
 }
 
 extension CircleDescriptor {
   func renderVersion() -> ShapeRenderVersion {
-    ShapeRenderVersion(geometry: geometryVersion(), style: styleVersion())
+    ShapeRenderVersion(geometry: geometryVersion(), style: styleVersion(), zIndex: zIndex)
   }
 }

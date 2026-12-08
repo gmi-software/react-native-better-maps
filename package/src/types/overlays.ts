@@ -267,6 +267,16 @@ export interface CircleProps {
   strokeWidth?: number;
 
   /**
+   * Drawing order relative to other polyline, polygon, and circle overlays.
+   * Apple MapKit does not support z-ordering for shape overlays, so this has
+   * no effect on Apple Maps. Google Maps on iOS stores the value as a 32-bit
+   * integer, so fractional values are truncated there, and values that
+   * truncate to the same integer have no defined relative order. Google Maps
+   * on Android stores it as a 32-bit float.
+   */
+  zIndex?: number;
+
+  /**
    * Whether taps on the circle fire its `onPress` and `MapView`'s
    * `onCirclePress`. Taps on a circle that is not tappable pass through to
    * `MapView`'s `onPress`. Defaults to `true` when `onPress` is set, `false`

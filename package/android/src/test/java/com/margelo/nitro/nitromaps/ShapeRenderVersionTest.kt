@@ -105,7 +105,25 @@ class ShapeRenderVersionTest {
     assertStyleOnly("fillColor", base, circleDescriptor(fillColor = "#00000000").renderVersion())
     assertStyleOnly("strokeColor", base, circleDescriptor(strokeColor = "#000000").renderVersion())
     assertStyleOnly("strokeWidth", base, circleDescriptor(strokeWidth = 3.0).renderVersion())
+    assertStyleOnly("zIndex", base, circleDescriptor(zIndex = 2.0).renderVersion())
     assertStyleOnly("tappable", base, circleDescriptor(tappable = false).renderVersion())
+  }
+
+  @Test
+  fun `circle zIndex updates survive render signature collisions`() {
+    val shownDescriptor = circleDescriptor(zIndex = 0.0)
+    val nextDescriptor = circleDescriptor(zIndex = 2.000000476837158)
+    val shownVersion = shownDescriptor.renderVersion()
+    val nextVersion = nextDescriptor.renderVersion()
+    assertEquals("the chosen values collide in the style signature", shownVersion.style, nextVersion.style)
+
+    val diff = computeShapeRenderDiff(
+      mapOf("radius" to nextDescriptor),
+      mapOf("radius" to shownVersion),
+    ) { it.renderVersion() }
+
+    assertEquals(1, diff.updated.size)
+    assertEquals(true, diff.updated.single().styleChanged)
   }
 
   @Test

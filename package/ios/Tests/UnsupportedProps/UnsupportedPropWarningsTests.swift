@@ -17,12 +17,12 @@ func warnsOnceWhenAPropIsSetToTrue() {
   let log = MessageLog()
   let warnings = makeWarnings(log: log)
 
-  warnings.onSet("toolbarEnabled", true, reason: "no map toolbar.")
-  warnings.onSet("toolbarEnabled", true, reason: "no map toolbar.")
-  warnings.onSet("toolbarEnabled", false, reason: "no map toolbar.")
-  warnings.onSet("toolbarEnabled", true, reason: "no map toolbar.")
+  warnings.onSet("showsScale", true, reason: "no scale control.")
+  warnings.onSet("showsScale", true, reason: "no scale control.")
+  warnings.onSet("showsScale", false, reason: "no scale control.")
+  warnings.onSet("showsScale", true, reason: "no scale control.")
 
-  #expect(log.messages == ["Ignored toolbarEnabled: no map toolbar."])
+  #expect(log.messages == ["Ignored showsScale: no scale control."])
 }
 
 @Test
@@ -30,8 +30,8 @@ func staysSilentWhenAPropIsAbsentOrFalse() {
   let log = MessageLog()
   let warnings = makeWarnings(log: log)
 
-  warnings.onSet("toolbarEnabled", nil, reason: "no map toolbar.")
-  warnings.onSet("toolbarEnabled", false, reason: "no map toolbar.")
+  warnings.onSet("showsScale", nil, reason: "no scale control.")
+  warnings.onSet("showsScale", false, reason: "no scale control.")
 
   #expect(log.messages.isEmpty)
 }

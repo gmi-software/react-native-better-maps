@@ -233,7 +233,7 @@ interface ExistingDefaultProviderProps
   /**
    * Whether the Google Maps toolbar appears when a marker is selected. Defaults
    * to `true`. Android only: ignored on iOS, where neither provider has a map
-   * toolbar; with `provider="google"` debug builds log a warning for `true`.
+   * toolbar; with `provider="google"` debug builds log a warning if it is set.
    */
   toolbarEnabled?: boolean;
 
@@ -333,7 +333,7 @@ interface GoogleMapViewProps
   /**
    * Whether the Google Maps toolbar appears when a marker is selected. Defaults
    * to `true`. Android only: ignored on iOS, where the Google Maps SDK has no
-   * map toolbar; debug builds log a warning for `true`.
+   * map toolbar; debug builds log a warning if it is set.
    */
   toolbarEnabled?: boolean;
 

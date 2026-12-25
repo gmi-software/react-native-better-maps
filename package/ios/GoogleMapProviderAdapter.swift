@@ -159,8 +159,9 @@ final class GoogleMapProviderAdapter: NSObject, MapProviderAdapter {
   /// Android only; the Google Maps SDK for iOS has no map toolbar.
   var toolbarEnabled: Bool? {
     didSet {
+      // Warn for `false` too: the toolbar is on by default, so `false` is the value apps set.
       unsupportedProps.onSet(
-        "toolbarEnabled", toolbarEnabled, reason: "Google Maps on iOS has no map toolbar.")
+        "toolbarEnabled", toolbarEnabled != nil, reason: "Google Maps on iOS has no map toolbar.")
     }
   }
 

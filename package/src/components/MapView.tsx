@@ -123,6 +123,7 @@ export function MapView({
   followsUserLocation,
   showsCompass,
   showsScale,
+  toolbarEnabled,
   applePoiDetailPresentation,
   customMapStyle,
   pointsOfInterest: pointsOfInterestProp,
@@ -553,6 +554,7 @@ export function MapView({
       followsUserLocation={followsUserLocation}
       showsCompass={showsCompass}
       showsScale={showsScale}
+      toolbarEnabled={toolbarEnabled}
       applePoiDetailPresentation={applePoiDetailPresentation}
       customMapStyle={mapStyle}
       applePoiFilter={applePoiFilter}

@@ -21,6 +21,7 @@ protocol MapProviderAdapter: AnyObject {
   var followsUserLocation: Bool? { get set }
   var showsCompass: Bool? { get set }
   var showsScale: Bool? { get set }
+  var toolbarEnabled: Bool? { get set }
   var applePoiDetailPresentation: ApplePoiDetailPresentation? { get set }
   var customMapStyle: String? { get set }
   var applePoiFilter: NativePoiFilter? { get set }
@@ -101,6 +102,7 @@ final class UnavailableMapProviderAdapter: MapProviderAdapter {
   var followsUserLocation: Bool?
   var showsCompass: Bool?
   var showsScale: Bool?
+  var toolbarEnabled: Bool?
   var applePoiDetailPresentation: ApplePoiDetailPresentation?
   var customMapStyle: String?
   var applePoiFilter: NativePoiFilter?

@@ -204,6 +204,9 @@ export interface MapViewProps extends HybridViewProps {
   /** Whether to show the scale control (iOS only). */
   showsScale?: boolean;
 
+  /** Whether the Google Maps toolbar appears when a marker is selected (Android only). */
+  toolbarEnabled?: boolean;
+
   /**
    * Native MapKit detail presentation for selected points of interest
    * (Apple MapKit only, iOS 18+). Omit to disable.

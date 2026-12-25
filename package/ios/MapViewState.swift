@@ -13,6 +13,7 @@ struct MapViewState {
   var followsUserLocation: Bool?
   var showsCompass: Bool?
   var showsScale: Bool?
+  var toolbarEnabled: Bool?
   var applePoiDetailPresentation: ApplePoiDetailPresentation?
   var customMapStyle: String?
   var applePoiFilter: NativePoiFilter?
@@ -54,6 +55,7 @@ struct MapViewState {
     adapter.followsUserLocation = followsUserLocation
     adapter.showsCompass = showsCompass
     adapter.showsScale = showsScale
+    adapter.toolbarEnabled = toolbarEnabled
     adapter.applePoiDetailPresentation = applePoiDetailPresentation
     adapter.customMapStyle = customMapStyle
     adapter.applePoiFilter = applePoiFilter

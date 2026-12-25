@@ -231,6 +231,13 @@ interface ExistingDefaultProviderProps
   showsScale?: boolean;
 
   /**
+   * Whether the Google Maps toolbar appears when a marker is selected. Defaults
+   * to `true`. Android only: ignored on iOS, where neither provider has a map
+   * toolbar; with `provider="google"` debug builds log a warning if it is set.
+   */
+  toolbarEnabled?: boolean;
+
+  /**
    * Native MapKit detail presentation for selected points of interest.
    * Apple MapKit on iOS 18+ only; a no-op elsewhere.
    */
@@ -274,6 +281,9 @@ interface AppleMapViewProps
 
   /** Whether to show the scale control. */
   showsScale?: boolean;
+
+  /** Apple MapKit has no map toolbar. */
+  toolbarEnabled?: never;
 
   /**
    * Presents native MapKit details for a selected point of interest on
@@ -320,6 +330,13 @@ interface GoogleMapViewProps
   /** Google Maps SDK has no native scale control. */
   showsScale?: never;
 
+  /**
+   * Whether the Google Maps toolbar appears when a marker is selected. Defaults
+   * to `true`. Android only: ignored on iOS, where the Google Maps SDK has no
+   * map toolbar; debug builds log a warning if it is set.
+   */
+  toolbarEnabled?: boolean;
+
   /** Google Maps SDK has no native POI detail surface; POI taps stay event-only. */
   applePoiDetailPresentation?: never;
 
@@ -356,6 +373,7 @@ interface OpenStreetMapViewProps extends BaseMapViewProps {
   provider: 'openstreetmap';
   googleMapId?: never;
   showsScale?: never;
+  toolbarEnabled?: never;
   applePoiDetailPresentation?: never;
   customMapStyle?: never;
   pointsOfInterest?: never;
@@ -371,6 +389,7 @@ interface MapboxMapViewProps extends BaseMapViewProps {
   provider: 'mapbox';
   googleMapId?: never;
   showsScale?: never;
+  toolbarEnabled?: never;
   applePoiDetailPresentation?: never;
   customMapStyle?: never;
   pointsOfInterest?: never;

@@ -196,6 +196,14 @@ class GoogleMapProviderAdapter(
       unsupportedProps.onSet("showsScale", value, "the Google Maps SDK has no scale control.")
     }
 
+  private var _toolbarEnabled: Boolean? = null
+  override var toolbarEnabled: Boolean?
+    get() = _toolbarEnabled
+    set(value) {
+      _toolbarEnabled = value
+      applyUiSettings()
+    }
+
   private var _customMapStyle: String? = null
   override var customMapStyle: String?
     get() = _customMapStyle
@@ -637,6 +645,7 @@ class GoogleMapProviderAdapter(
       isRotateGesturesEnabled = rotateEnabled ?: true
       isTiltGesturesEnabled = pitchEnabled ?: true
       isCompassEnabled = _showsCompass ?: true
+      isMapToolbarEnabled = _toolbarEnabled ?: true
     }
   }
 

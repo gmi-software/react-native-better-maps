@@ -1,0 +1,10 @@
+{
+  "name": "frame-stats",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Main-thread frame recorder, memory reads and annotation counts for the example app's map benchmark",
+  "main": "index.ts",
+  "license": "MIT",
+  "author": "gmi.software",
+  "homepage": "https://github.com/gmi-software/react-native-better-maps"
+}

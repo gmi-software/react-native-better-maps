@@ -43,6 +43,7 @@ class HybridMapView(
   private var _followsUserLocation: Boolean? = null
   private var _showsCompass: Boolean? = null
   private var _showsScale: Boolean? = null
+  private var _toolbarEnabled: Boolean? = null
   private var _applePoiDetailPresentation: ApplePoiDetailPresentation? = null
   private var _customMapStyle: String? = null
   private var _applePoiFilter: NativePoiFilter? = null
@@ -151,6 +152,13 @@ class HybridMapView(
     set(value) {
       _showsScale = value
       adapter?.showsScale = value
+    }
+
+  override var toolbarEnabled: Boolean?
+    get() = _toolbarEnabled
+    set(value) {
+      _toolbarEnabled = value
+      adapter?.toolbarEnabled = value
     }
 
   /** Apple MapKit only; the Google Maps SDK has no native POI detail surface. */
@@ -388,6 +396,7 @@ class HybridMapView(
     _followsUserLocation = null
     _showsCompass = null
     _showsScale = null
+    _toolbarEnabled = null
     _applePoiDetailPresentation = null
     _customMapStyle = null
     _applePoiFilter = null
@@ -498,6 +507,7 @@ class HybridMapView(
     adapter.followsUserLocation = _followsUserLocation
     adapter.showsCompass = _showsCompass
     adapter.showsScale = _showsScale
+    adapter.toolbarEnabled = _toolbarEnabled
     adapter.customMapStyle = _customMapStyle
     adapter.googleMapId = _googleMapId
     // Before the markers: the first diff must already know what is live.

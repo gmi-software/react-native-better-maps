@@ -149,6 +149,9 @@ final class AppleMapProviderAdapter: MapProviderAdapter {
     }
   }
 
+  /// Google Maps on Android only; MapKit has no map toolbar.
+  var toolbarEnabled: Bool?
+
   var customMapStyle: String? {
     didSet {
       applyCustomMapStyle(to: view)
@@ -706,6 +709,7 @@ final class AppleMapProviderAdapter: MapProviderAdapter {
     followsUserLocation = nil
     showsCompass = nil
     showsScale = nil
+    toolbarEnabled = nil
     customMapStyle = nil
     applePoiFilter = nil
     googleMapId = nil

@@ -12,6 +12,7 @@ final class GoogleMapProviderAdapter: NSObject, MapProviderAdapter {
   private static let defaultAnimationDuration: TimeInterval = 0.25
 
   private let cameraMoves = CameraMoveTracker()
+  private let unsupportedProps = UnsupportedPropWarnings()
   private lazy var regionChanges = RegionChangeTracker<CameraPlacement, Region>(
     position: { [unowned self] in view.camera.placement },
     region: { [unowned self] in view.currentNitroRegion() },
@@ -154,6 +155,15 @@ final class GoogleMapProviderAdapter: NSObject, MapProviderAdapter {
   }
 
   var showsScale: Bool?
+
+  /// Android only; the Google Maps SDK for iOS has no map toolbar.
+  var toolbarEnabled: Bool? {
+    didSet {
+      // Warn for `false` too: the toolbar is on by default, so `false` is the value apps set.
+      unsupportedProps.onSet(
+        "toolbarEnabled", toolbarEnabled != nil, reason: "Google Maps on iOS has no map toolbar.")
+    }
+  }
 
   /// Apple MapKit only; the Google Maps SDK has no native POI detail surface.
   var applePoiDetailPresentation: ApplePoiDetailPresentation?
@@ -399,6 +409,7 @@ final class GoogleMapProviderAdapter: NSObject, MapProviderAdapter {
     followsUserLocation = nil
     showsCompass = nil
     showsScale = nil
+    toolbarEnabled = nil
     applePoiDetailPresentation = nil
     customMapStyle = nil
     applePoiFilter = nil

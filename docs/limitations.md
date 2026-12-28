@@ -16,6 +16,8 @@ provider supports.
   follow mode (debug builds log a warning). There is no `onUserLocationChange`.
 - **Scale control.** `showsScale` works on Apple Maps only: the Google Maps SDK
   has no scale bar.
+- **Map toolbar.** `toolbarEnabled` works on Android only: Apple Maps and the
+  Google Maps SDK for iOS have no map toolbar.
 - **Native place details.** `applePoiDetailPresentation` needs Apple Maps on
   iOS 18+. The Google Maps SDK has no equivalent, so Google POI taps are
   event-only.

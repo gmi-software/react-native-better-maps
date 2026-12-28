@@ -52,6 +52,10 @@ let package = Package(
       name: "NitroMapsMarkerDisplayBudget",
       path: "MarkerDisplayBudget"
     ),
+    .target(
+      name: "NitroMapsUnsupportedProps",
+      path: "UnsupportedProps"
+    ),
     .testTarget(
       name: "NitroMapsCameraTests",
       dependencies: ["NitroMapsCamera"],
@@ -107,6 +111,11 @@ let package = Package(
       name: "NitroMapsMarkerDisplayBudgetTests",
       dependencies: ["NitroMapsMarkerDisplayBudget"],
       path: "Tests/MarkerDisplayBudget"
+    ),
+    .testTarget(
+      name: "NitroMapsUnsupportedPropsTests",
+      dependencies: ["NitroMapsUnsupportedProps"],
+      path: "Tests/UnsupportedProps"
     ),
   ]
 )

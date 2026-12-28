@@ -23,6 +23,7 @@ interface MapProviderAdapter {
   var followsUserLocation: Boolean?
   var showsCompass: Boolean?
   var showsScale: Boolean?
+  var toolbarEnabled: Boolean?
   var customMapStyle: String?
   var googleMapId: String?
   var clusteringEnabled: Boolean?

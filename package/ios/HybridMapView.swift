@@ -102,6 +102,11 @@ final class HybridMapView: HybridMapViewSpec {
     set { setBackedOnMain(newValue, store: \.showsScale) { $0.showsScale = $1 } }
   }
 
+  var toolbarEnabled: Bool? {
+    get { getBacked(\.toolbarEnabled) }
+    set { setBackedOnMain(newValue, store: \.toolbarEnabled) { $0.toolbarEnabled = $1 } }
+  }
+
   var applePoiDetailPresentation: ApplePoiDetailPresentation? {
     get { getBacked(\.applePoiDetailPresentation) }
     set {

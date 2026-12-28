@@ -31,6 +31,7 @@ export const googleProps: MapViewPropsForProvider<'google'> = {
   provider: 'google',
   googleMapId: 'google-map-id',
   customMapStyle: '[]',
+  toolbarEnabled: false,
   clusteringEnabled: true,
   clusterEnteringAnimation: false,
   clusterStyle: { image: 1 },
@@ -44,6 +45,7 @@ export const googleProps: MapViewPropsForProvider<'google'> = {
 
 export const defaultProviderProps: MapViewProps = {
   showsScale: true,
+  toolbarEnabled: false,
   applePoiDetailPresentation: 'sheet',
   customMapStyle: '[]',
   markerEnteringAnimation: false,
@@ -89,6 +91,12 @@ export const googleScaleProps: MapViewPropsForProvider<'google'> = {
   provider: 'google',
   // @ts-expect-error Google Maps SDK does not expose a native scale control.
   showsScale: true,
+};
+
+export const appleToolbarProps: MapViewPropsForProvider<'apple'> = {
+  provider: 'apple',
+  // @ts-expect-error Apple MapKit has no map toolbar.
+  toolbarEnabled: false,
 };
 
 export const appleMapIdProps: MapViewPropsForProvider<'apple'> = {

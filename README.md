@@ -141,4 +141,6 @@ MIT, see [LICENSE](./LICENSE).
 
 Built and maintained by [GMI Software](https://gmi.software/open-source). If it saves your map screen, a ⭐ helps other React Native developers find it.
 
+Keeping react-native-maps? Find our clustering library in the [React Native project list](https://github.com/gmi-software).
+
 </div>

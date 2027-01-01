@@ -5,6 +5,7 @@ import { Geojson } from '../../components/Geojson';
 import { Marker } from '../../components/Marker';
 import { Polygon } from '../../components/Polygon';
 import { Polyline } from '../../components/Polyline';
+import type { Coordinate } from '../../types/coordinate';
 import type { GeojsonFeatureCollection } from '../../types/geojson';
 import { OverlayType, overlayCallbackKey } from '../overlayType';
 
@@ -71,6 +72,71 @@ describe('collectOverlayChildren', () => {
     expect(
       state.registry.has(overlayCallbackKey(OverlayType.Polygon, 'bad')),
     ).toBe(false);
+  });
+
+  test('forwards zIndex and holes from polygon and polyline children', () => {
+    const hole = [
+      { latitude: 52.2, longitude: 21.0 },
+      { latitude: 52.21, longitude: 21.0 },
+      { latitude: 52.21, longitude: 21.01 },
+    ];
+    const state = collect([
+      createElement(Polygon, {
+        id: 'area',
+        coordinates: AREA,
+        holes: [hole, hole],
+        zIndex: 4,
+      }),
+      createElement(Polyline, { id: 'route', coordinates: ROUTE, zIndex: 6 }),
+    ]);
+
+    expect(state.polygons[0]?.zIndex).toBe(4);
+    expect(state.polygons[0]?.holes).toEqual([hole, hole]);
+    expect(state.polylines[0]?.zIndex).toBe(6);
+  });
+
+  test('skips a polygon whose hole is not a drawable ring', () => {
+    const twoPointHole = [
+      { latitude: 52.2, longitude: 21.0 },
+      { latitude: 52.21, longitude: 21.0 },
+    ];
+    const state = collect([
+      createElement(Polygon, {
+        id: 'holed',
+        coordinates: AREA,
+        holes: [twoPointHole],
+      }),
+      createElement(Polygon, { id: 'plain', coordinates: AREA }),
+    ]);
+
+    expect(ids(state.polygons)).toEqual(['plain']);
+  });
+
+  test('skips a polygon whose holes are not an array of rings', () => {
+    const ring = [
+      { latitude: 52.2, longitude: 21.0 },
+      { latitude: 52.21, longitude: 21.0 },
+      { latitude: 52.21, longitude: 21.01 },
+    ];
+    const notArray = createElement(Polygon, {
+      id: 'not-array',
+      coordinates: AREA,
+      holes: ring as unknown as Coordinate[][],
+    });
+    const sparseHoles = new Array<Coordinate[]>(2);
+    sparseHoles[1] = ring;
+    const sparse = createElement(Polygon, {
+      id: 'sparse',
+      coordinates: AREA,
+      holes: sparseHoles,
+    });
+    const state = collect([
+      notArray,
+      sparse,
+      createElement(Polygon, { id: 'plain', coordinates: AREA }),
+    ]);
+
+    expect(ids(state.polygons)).toEqual(['plain']);
   });
 
   test('ignores children that are not overlays', () => {

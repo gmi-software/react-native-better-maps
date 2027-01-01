@@ -191,6 +191,9 @@ export interface PolylineProps {
   /** Stroke width in density-independent pixels. */
   strokeWidth?: number;
 
+  /** Drawing order relative to other map overlays. Google providers only; Apple MapKit does not expose shape overlay z-ordering. */
+  zIndex?: number;
+
   /**
    * Whether taps on the polyline fire its `onPress` and `MapView`'s
    * `onPolylinePress`. Taps on a polyline that is not tappable pass through to
@@ -218,6 +221,9 @@ export interface PolygonProps {
   /** Ordered list of coordinates forming the polygon boundary. Invalid coordinates or fewer than 3 points skip the polygon with a development warning. */
   coordinates: Coordinate[];
 
+  /** Interior polygon boundaries that remain unfilled. */
+  holes?: Coordinate[][];
+
   /** Fill color in hex format (e.g. '#FF000080'). */
   fillColor?: string;
 
@@ -226,6 +232,9 @@ export interface PolygonProps {
 
   /** Stroke width in density-independent pixels. */
   strokeWidth?: number;
+
+  /** Drawing order relative to other map overlays. Google providers only; Apple MapKit does not expose shape overlay z-ordering. */
+  zIndex?: number;
 
   /**
    * Whether taps on the polygon fire its `onPress` and `MapView`'s

@@ -70,6 +70,7 @@ import {
   QUIET_MAP_DEFAULT_POINTS_OF_INTEREST_INDEX,
   QUIET_MAP_SCENARIO_ID,
 } from './examples';
+import { canStyleClusterBadges } from './examples/clusterControls';
 
 const MAP_TYPES: MapType[] = [
   'standard',
@@ -514,7 +515,7 @@ const ScenarioDock = memo(function ScenarioDock({
             </View>
           ) : null}
 
-          {scenario.advanced?.clusteringEnabled === true ? (
+          {canStyleClusterBadges(scenario) ? (
             <View style={styles.actionRow}>
               <ScalePressable
                 onPress={onCycleClusterStyle}

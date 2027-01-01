@@ -10,9 +10,10 @@ private struct Shape {
   let id: String
   var geometry = 1
   var style = 1
+  var zIndex: Double? = nil
 
   var version: ShapeRenderVersion {
-    ShapeRenderVersion(geometry: geometry, style: style)
+    ShapeRenderVersion(geometry: geometry, style: style, zIndex: zIndex)
   }
 }
 
@@ -89,6 +90,15 @@ func updatesBothWhenTheGeometryAndTheStyleChanged() {
   let change = result.updated.first
   #expect(change?.geometryChanged == true)
   #expect(change?.styleChanged == true)
+}
+
+@Test
+func zIndexChangesAreNotLostWhenTheStyleHashIsUnchanged() {
+  let result = diff([Shape(id: "circle", zIndex: 2)], shown: [Shape(id: "circle", zIndex: 0)])
+
+  #expect(result.updated.count == 1)
+  #expect(result.updated.first?.geometryChanged == false)
+  #expect(result.updated.first?.styleChanged == true)
 }
 
 @Test

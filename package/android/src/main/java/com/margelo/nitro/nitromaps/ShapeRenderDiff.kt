@@ -8,6 +8,8 @@ package com.margelo.nitro.nitromaps
 internal data class ShapeRenderVersion(
   val geometry: Long,
   val style: Long,
+  // Keep this exact value too: zIndex can change while the style hash collides.
+  val zIndex: Double? = null,
 )
 
 /** A shape to add to the map, or a shown one to update in place. */
@@ -58,7 +60,7 @@ internal fun <Descriptor> computeShapeRenderDiff(
           descriptor,
           nextVersion,
           geometryChanged = shown.geometry != nextVersion.geometry,
-          styleChanged = shown.style != nextVersion.style,
+          styleChanged = shown.style != nextVersion.style || shown.zIndex != nextVersion.zIndex,
         ),
       )
     }

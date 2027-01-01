@@ -331,6 +331,7 @@ describeFieldCoverage(
     ['fillColor', (d) => ({ ...d, fillColor: '#00FF0080' })],
     ['strokeColor', (d) => ({ ...d, strokeColor: '#00FF00' })],
     ['strokeWidth', (d) => ({ ...d, strokeWidth: 5 })],
+    ['zIndex', (d) => ({ ...d, zIndex: 3 })],
     ['tappable', (d) => ({ ...d, tappable: false })],
   ],
 );

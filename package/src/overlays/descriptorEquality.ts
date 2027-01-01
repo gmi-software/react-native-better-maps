@@ -216,6 +216,7 @@ export function circleDescriptorsEqual(
       left.fillColor === right.fillColor &&
       left.strokeColor === right.strokeColor &&
       left.strokeWidth === right.strokeWidth &&
+      left.zIndex === right.zIndex &&
       left.tappable === right.tappable &&
       coordinatesEqual(left.center, right.center))
   );

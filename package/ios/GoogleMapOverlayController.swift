@@ -458,6 +458,7 @@ final class GoogleMapOverlayController {
         fallback: UIColor.systemBlue.withAlphaComponent(0.2)
       ) ?? UIColor.systemBlue.withAlphaComponent(0.2)
     circle.strokeWidth = CGFloat(descriptor.strokeWidth ?? 2)
+    circle.zIndex = Self.nativeZIndex(descriptor.zIndex)
     circle.isTappable = descriptor.tappable ?? false
   }
 

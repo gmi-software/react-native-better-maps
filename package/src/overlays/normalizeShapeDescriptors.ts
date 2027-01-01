@@ -50,6 +50,7 @@ function normalizeCircleDescriptor(
     fillColor: descriptor.fillColor ?? undefined,
     strokeColor: descriptor.strokeColor ?? undefined,
     strokeWidth: descriptor.strokeWidth ?? undefined,
+    zIndex: descriptor.zIndex ?? undefined,
     tappable: descriptor.tappable ?? undefined,
   };
 }

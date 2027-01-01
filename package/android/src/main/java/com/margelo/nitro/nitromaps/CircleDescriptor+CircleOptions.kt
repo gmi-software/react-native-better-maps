@@ -11,6 +11,7 @@ fun CircleDescriptor.toCircleOptions(): CircleOptions {
       .center(LatLng(center.latitude, center.longitude))
       .radius(radius)
       .strokeWidth((strokeWidth ?: 2.0).toFloat())
+      .zIndex((zIndex ?: 0.0).toFloat())
       .clickable(tappable == true)
 
   strokeColor?.let { options.strokeColor(it.toColorInt()) }
@@ -30,5 +31,6 @@ fun CircleDescriptor.applyStyleTo(circle: Circle) {
   circle.strokeColor = strokeColor?.toColorInt() ?: Color.BLACK
   circle.fillColor = fillColor?.toColorInt() ?: Color.TRANSPARENT
   circle.strokeWidth = (strokeWidth ?: 2.0).toFloat()
+  circle.zIndex = (zIndex ?: 0.0).toFloat()
   circle.isClickable = tappable == true
 }
